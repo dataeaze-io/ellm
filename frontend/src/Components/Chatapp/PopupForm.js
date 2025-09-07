@@ -147,13 +147,20 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                     console.error("Error fetching sheet names", error);
                 }
             }
+        } else if (data.file_type === "word") {  // <-- NEW SUPPORT
+            setFileType("word");
+            setFile(file);
+
+            if (fileSizeInMB > 5) {
+                setFileSizeError(true);
+            }
         }
-    } catch (error) {
-        console.error("Error uploading file:", error);
-    } finally {
-        setLoading(false);
-    }
-};
+        } catch (error) {
+            console.error("Error uploading file:", error);
+        } finally {
+            setLoading(false);
+        }
+  };
 
 
 
@@ -228,7 +235,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     } else {
         setLoading(false); 
     }
-};
+  };
 
 
   const handleColumnChange = (selectedOptions) => {
@@ -238,7 +245,8 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const handleDateChange = (selectedDate) => {
     setDate(selectedDate);
   };
-    const handleClose = () => {
+
+  const handleClose = () => {
     fileInputRef.current.value = '';
     setFile(null);
     setSubject('');
@@ -251,11 +259,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     event.preventDefault();
     if (!file) {
       setFile(excelFile);  
-  }
+    }
     const newErrors = {
-        subject: fileType === 'pdf' && subject.trim() === '',
+        subject: (fileType === 'pdf' || fileType === 'word') && subject.trim() === '',
         file: file === null,
-        regulator: fileType === 'pdf' && selectedRegulator === '',
+        regulator: (fileType === 'pdf' || fileType === 'word') && selectedRegulator === '',
         sheetName: fileType === 'excel' && selectedSheetName === '',
         columns: fileType === 'excel' && documentType === 'RCM' && selectedColumns.length === 0,
         header: fileType === 'excel' && selectedHeader === '', 
@@ -275,7 +283,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     formData.append('file', file);
     formData.append('subject', subject);
 
-    if (fileType === 'pdf') {
+    if (fileType === 'pdf' || fileType === 'word') {
         formData.append('date', formattedDate);
         formData.append('regulator', selectedRegulator);
     } else if (fileType === 'excel') {
@@ -299,42 +307,42 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     setSelectedColumns([]);
     setSelectedHeader('');
     onClose();
-};
+  };
 
 
-const validateForm = () => {
-  if (!fileType) return false; // no file selected
+  const validateForm = () => {
+    if (!fileType) return false; // no file selected
 
-  if (fileType === "pdf") {
-    return subject.trim() !== "" && selectedRegulator !== "";
-  }
-
-  if (fileType === "excel") {
-    if (documentType === "RCM") {
-      return (
-        documentType !== "" &&
-        subject.trim() !== "" &&
-        selectedSheetName !== "" &&
-        selectedHeader !== "" &&
-        selectedColumns.length > 0 // must select at least one column
-      );
-    } else {
-      return (
-        documentType !== "" &&
-        subject.trim() !== "" &&
-        selectedSheetName !== "" &&
-        selectedHeader !== ""
-      );
+    if (fileType === 'pdf' || fileType === 'word') {
+      return subject.trim() !== "" && selectedRegulator !== "";
     }
-  }
 
-  return false;
-};
+    if (fileType === "excel") {
+      if (documentType === "RCM") {
+        return (
+          documentType !== "" &&
+          subject.trim() !== "" &&
+          selectedSheetName !== "" &&
+          selectedHeader !== "" &&
+          selectedColumns.length > 0 // must select at least one column
+        );
+      } else {
+        return (
+          documentType !== "" &&
+          subject.trim() !== "" &&
+          selectedSheetName !== "" &&
+          selectedHeader !== ""
+        );
+      }
+    }
+
+    return false;
+  };
 
 
-useEffect(() => {
-  setIsUploadDisabled(!validateForm());
-}, [fileType, subject, selectedRegulator, documentType, selectedSheetName, selectedHeader, selectedColumns]);
+  useEffect(() => {
+    setIsUploadDisabled(!validateForm());
+  }, [fileType, subject, selectedRegulator, documentType, selectedSheetName, selectedHeader, selectedColumns]);
 
   
   if (!isOpen) return null;
@@ -357,21 +365,23 @@ useEffect(() => {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xlsx, .doc, .docx"
+              // accept=".pdf,.xlsx, .doc, .docx"
+              accept=".pdf,.xls,.xlsx,.doc,.docx"
               onChange={handleFileUpload}
               className={`input-field ${errors.file ? 'input-error' : ''}`}
               required
             />
-            {errors.fileType && <span className="error-text">Only PDF or Excel files are allowed.</span>}
+            {/* {errors.fileType && <span className="error-text">Only PDF or Excel files are allowed.</span>} */}
+            {errors.fileType && <span className="error-text">Only PDF, Word, or Excel files are allowed.</span>}
             {fileSizeError && <span className="error-text">File size should not exceed 5MB.</span>}
             {isLoading && (
-      <div className="popupform-small-loader">
-        <div className="popupform-loader-circle"></div>
-      </div>
-    )}
+              <div className="popupform-small-loader">
+                <div className="popupform-loader-circle"></div>
+              </div>
+            )}
           </div>
 
-          {fileType === 'pdf' && (
+          {(fileType === 'pdf' || fileType === 'word') && (
             <>
               <div className="form-group">
                 <label>
@@ -445,153 +455,153 @@ useEffect(() => {
             </>
           )}
 
-{fileType === 'excel' && sheetname.length > 0 && (
-  <>
-    {/* Document Type Dropdown */}
-    <div className="form-group">
-      <label>
-        Document Type <span className="required-asterisk">*</span>
-      </label>
-      <select
-        value={documentType}
-        onChange={(e) => setDocumentType(e.target.value)}
-        className="input-field"
-        required
-      >
-        <option value="">-- Select Document Type --</option>
-        <option value="RCM">RCM</option>
-        <option value="SOP">SOP</option>
-      </select>
-    </div>
+          {fileType === 'excel' && sheetname.length > 0 && (
+            <>
+              {/* Document Type Dropdown */}
+              <div className="form-group">
+                <label>
+                  Document Type <span className="required-asterisk">*</span>
+                </label>
+                <select
+                  value={documentType}
+                  onChange={(e) => setDocumentType(e.target.value)}
+                  className="input-field"
+                  required
+                >
+                  <option value="">-- Select Document Type --</option>
+                  <option value="RCM">RCM</option>
+                  <option value="SOP">SOP</option>
+                </select>
+              </div>
 
-    {/* Subject Field */}
-    <div className="form-group">
-      <label>
-        Subject <span className="required-asterisk">*</span>
-        <FontAwesomeIcon
-          icon={faInfoCircle}
-          onMouseEnter={() => setTooltipVisible(true)}
-          onMouseLeave={() => setTooltipVisible(false)}
-          className="info-icon"
-        />
-        {tooltipVisible && (
-          <div className="tooltip">
-            Unique subject name for retrieving the document later
-          </div>
-        )}
-      </label>
-      <input
-        type="text"
-        value={subject}
-        onChange={(e) => setSubject(e.target.value)}
-        className={`input-field ${errors.subject ? 'input-error' : ''}`}
-        required
-      />
-      {errors.subject && <span className="error-text">Subject is required.</span>}
-    </div>
+              {/* Subject Field */}
+              <div className="form-group">
+                <label>
+                  Subject <span className="required-asterisk">*</span>
+                  <FontAwesomeIcon
+                    icon={faInfoCircle}
+                    onMouseEnter={() => setTooltipVisible(true)}
+                    onMouseLeave={() => setTooltipVisible(false)}
+                    className="info-icon"
+                  />
+                  {tooltipVisible && (
+                    <div className="tooltip">
+                      Unique subject name for retrieving the document later
+                    </div>
+                  )}
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className={`input-field ${errors.subject ? 'input-error' : ''}`}
+                  required
+                />
+                {errors.subject && <span className="error-text">Subject is required.</span>}
+              </div>
 
-    {/* Select Sheet Name */}
-    <div className="form-group">
-      <label>
-        Select Sheet Name <span className="required-asterisk">*</span>
-        <FontAwesomeIcon
-          icon={faInfoCircle}
-          onMouseEnter={() => setSheetnameTooltipVisible(true)}
-          onMouseLeave={() => setSheetnameTooltipVisible(false)}
-          className="info-icon"
-        />
-        {sheetnametooltipVisible && (
-          <div className="sheetName-tooltip">
-            Please select the row number that contains the column headers
-          </div>
-        )}
-      </label>
-      <select
-        value={selectedSheetName}
-        onChange={(e) => {
-          const selectedOption = { value: e.target.value };
-          handleSheetNameChange(selectedOption);
-        }}
-        className="input-field"
-        required
-      >
-        <option value="">-- Select SheetName --</option>
-        {sheetname.map((sheetName, index) => (
-          <option key={index} value={sheetName}>
-            {sheetName}
-          </option>
-        ))}
-      </select>
-    </div>
+              {/* Select Sheet Name */}
+              <div className="form-group">
+                <label>
+                  Select Sheet Name <span className="required-asterisk">*</span>
+                  <FontAwesomeIcon
+                    icon={faInfoCircle}
+                    onMouseEnter={() => setSheetnameTooltipVisible(true)}
+                    onMouseLeave={() => setSheetnameTooltipVisible(false)}
+                    className="info-icon"
+                  />
+                  {sheetnametooltipVisible && (
+                    <div className="sheetName-tooltip">
+                      Please select the row number that contains the column headers
+                    </div>
+                  )}
+                </label>
+                <select
+                  value={selectedSheetName}
+                  onChange={(e) => {
+                    const selectedOption = { value: e.target.value };
+                    handleSheetNameChange(selectedOption);
+                  }}
+                  className="input-field"
+                  required
+                >
+                  <option value="">-- Select SheetName --</option>
+                  {sheetname.map((sheetName, index) => (
+                    <option key={index} value={sheetName}>
+                      {sheetName}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-    {/* Header Row Number */}
-    <div className="form-group">
-      <label>
-        Header Row Number <span className="required-asterisk">*</span>
-        <FontAwesomeIcon
-          icon={faInfoCircle}
-          onMouseEnter={() => setHeaderTooltipVisible(true)}
-          onMouseLeave={() => setHeaderTooltipVisible(false)}
-          className="info-icon"
-        />
-        {headertooltipVisible && (
-          <div className="header-row-tooltip">
-            Please select the row number that contains the column headers
-          </div>
-        )}
-      </label>
-      <div className="header-row-container">
-      <select
-        value={selectedHeader}
-        onChange={handleHeaderChange}
-        className="input-field"
-        required
-      >
-        <option value="">-- Select Header --</option>
-        {[...Array(10).keys()].map((num) => (
-          <option key={num + 1} value={num + 1}>
-            {num + 1}
-          </option>
-        ))}
-      </select>
-      {isLoading && (
-      <div className="popupform-small-loader">
-        <div className="popupform-loader-circle"></div>
-      </div>
-    )}
-     </div>
-    </div>
-  </>
-)}
+              {/* Header Row Number */}
+              <div className="form-group">
+                <label>
+                  Header Row Number <span className="required-asterisk">*</span>
+                  <FontAwesomeIcon
+                    icon={faInfoCircle}
+                    onMouseEnter={() => setHeaderTooltipVisible(true)}
+                    onMouseLeave={() => setHeaderTooltipVisible(false)}
+                    className="info-icon"
+                  />
+                  {headertooltipVisible && (
+                    <div className="header-row-tooltip">
+                      Please select the row number that contains the column headers
+                    </div>
+                  )}
+                </label>
+                <div className="header-row-container">
+                <select
+                  value={selectedHeader}
+                  onChange={handleHeaderChange}
+                  className="input-field"
+                  required
+                >
+                  <option value="">-- Select Header --</option>
+                  {[...Array(10).keys()].map((num) => (
+                    <option key={num + 1} value={num + 1}>
+                      {num + 1}
+                    </option>
+                  ))}
+                </select>
+                {isLoading && (
+                <div className="popupform-small-loader">
+                  <div className="popupform-loader-circle"></div>
+                </div>
+              )}
+              </div>
+              </div>
+            </>
+          )}
 
 
-{/* Show 'Select Control Column' only if documentType is 'RCM' */}
-{documentType === 'RCM' && selectedSheetName && columns.length > 0 && (
-  <div className="form-group">
-    <label>
-      Select Control Column <span className="required-asterisk">*</span>
-      <FontAwesomeIcon
-        icon={faInfoCircle}
-        onMouseEnter={() => setColumnTooltipVisible(true)}
-        onMouseLeave={() => setColumnTooltipVisible(false)}
-        className="info-icon"
-      />
-      {columntooltipVisible && (
-        <div className="columName-tooltip">
-          Please select the row number that contains the column headers
-        </div>
-      )}
-    </label>
-    <div className="select-columns-container">
-      <MultiSelectDropdown
-        optionsList={columns}
-        placeholder="-- Select Columns --"
-        onSelectionChange={(selectedOptions) => handleColumnChange(selectedOptions)}
-        selectedOptions={selectedColumns}
-      />
-    </div>
-  </div>
-)}
+          {/* Show 'Select Control Column' only if documentType is 'RCM' */}
+          {documentType === 'RCM' && selectedSheetName && columns.length > 0 && (
+            <div className="form-group">
+              <label>
+                Select Control Column <span className="required-asterisk">*</span>
+                <FontAwesomeIcon
+                  icon={faInfoCircle}
+                  onMouseEnter={() => setColumnTooltipVisible(true)}
+                  onMouseLeave={() => setColumnTooltipVisible(false)}
+                  className="info-icon"
+                />
+                {columntooltipVisible && (
+                  <div className="columName-tooltip">
+                    Please select the row number that contains the column headers
+                  </div>
+                )}
+              </label>
+              <div className="select-columns-container">
+                <MultiSelectDropdown
+                  optionsList={columns}
+                  placeholder="-- Select Columns --"
+                  onSelectionChange={(selectedOptions) => handleColumnChange(selectedOptions)}
+                  selectedOptions={selectedColumns}
+                />
+              </div>
+            </div>
+          )}
 
 
           <button 

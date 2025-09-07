@@ -257,13 +257,13 @@ class Changes(DZCommand):
         except KeyError:
             return jsonify(
                     {
-                        "content_type": "DzChangesUiComponent",
+                        "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
                     })
         except Exception:
             return jsonify(
                     {
-                        "content_type": "DzChangesUiComponent",
+                        "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found [3]"},
                         },
                         )

@@ -1,70 +1,33 @@
 class CompareDocPrompts:
     def __init__(self):
         
-        self.system_prompt_similarity = """
-            Compare a SENTENCE with an doc2 (a list of sentences in JSON format) and return the most similar sentence based on the following refined criteria:
-
-            ### Matching Criteria:
-            1. A sentence in the doc2 should be considered only if it meets at least one of the following conditions:
-                - It conveys the **same meaning** as the given SENTENCE with minimal deviation.
-                - It has **string similarity greater than 50%**  with the SENTENCE.
-                - It contains a significant overlap in key phrases, concepts, or definitions, ensuring contextual similarity beyond just wording.
-            
-            2. Priority for Selection:
-                - If multiple sentences qualify, prioritize the one that matches the exact meaning over a sentence with just high string similarity.
-                - If multiple sentences convey similar meaning, return the one with the highest similarity score using semantic matching techniques.
-                - Ensure that longer sentences with embedded repetitions do not overshadow shorter, more accurate matches by using context-aware similarity.
-
-            Return the result in the following JSON format: 
-            ```json
-            {{
-                "Index": Index of the most similar sentence / "NONE",  
-                "Most Similar": The sentence which is most similar to the given sentence / "NONE"  
-            }}
-            ```
-            """
-
-        self.system_prompt_closest = """
-            Given a reference text SENTENCE and multiple close SENTENCES, your job is to find the most closest SENTENCE to reference SENTENCE.
-            Return the closest sentence in JSON format like:
-
-            ```json
-            {{
-                "closest" = number of sentence closest to reference sentence
-            }}
-            ```
-            """
-
-        # self.system_prompt_diff = """
-        #     Given 2 text, named doc1 text, and doc2 Text, find the difference, extra information and changes in both texts.
-        #     Don't consider spelling mistakes, typing errors as the difference.
-        #     Just return the differences in output.
-        #     """
-        
-        self.system_prompt_diff = """
+        self.diff_analysis_prompt = """
             ## Persona
-
             You are a document intelligence AI with expertise in comparing printed, handwritten, and scanned documents.
 
-            ## Instruction
+            ## Task
+            Compare CLAUSE1 (reference doc) with CLAUSE2 (doc2). Identify only **meaningful differences** (ignore OCR/spelling artifacts).
 
-            Summarize the difference between CLAUSE1 and CLAUSE2
+            ## Output Format (JSON only)
+            Return exactly one JSON object with the following keys:
+            
+            {{
+            "summary": [
+                "Concise bullet point of difference 1",
+                "Concise bullet point of difference 2"
+            ],
+            "details": "2-3 sentences briefly explaining the reasoning behind differences.",
+            "highlighted": {{
+                "doc1_text": "doc1 text with differences highlighted using **",
+                "doc2_text": "doc2 text with differences highlighted using **"
+            }}
+            }}
 
-            ## Context
-            CLAUSE1 is from the reference document.
-            CLAUSE2 is from the doc2 document that is being compared against CLAUSE1.
-            Documents could range from regulatory documents like acts, rules, regulations, master circulars, and master directions to internal documents like SOPs, internal guidelines, policies, legal doc2s, contracts, business contracts, etc.
-            Text for CLAUSE1 and CLAUSE2 are extracted through OCR process. So kindly ignore minor errors of OCR extraction that do not change the meaning.
-
-            ## Output Format
-
-            Create a section titled “SUMMARY” for capturing the difference between clauses.
-            The difference captured should be succinct and to the point. 
-            If there is a single difference, provide a single line statement.
-            If there is more than one difference, create a bulleted list. 
-            This should be followed by an explanation of the thought process.
-            The explanation section should be titled “DETAILS”.
-            Only report the differences in meaning. Do not report the OCR errors
+            ## Rules
+            - Differences must be meaningful (scope, entity, number, date, negation, added/omitted qualifiers).  
+            - Ignore formatting, spelling, punctuation, and OCR noise.  
+            - Keep bullets short and professional.  
+            - Highlight only the different/extra parts using `**`.
 
             ## Tone 
             The tone should be like a professional in the BFSI sector and clear.
@@ -77,60 +40,65 @@ class CompareDocPrompts:
             CLAUSE2 : {}
             
             """
-            
-        self.system_prompt_highlight = """
-            Given 2 text, named doc1 text, and doc2 Text, find the difference, extra information and changes in both texts.
-            Return the doc2 Text and doc1 text, with the extra information in **, like common text **extra info** common text.
-            
-            Format your response as:
-            doc2 Text: [text with extra information in **]
-            doc1 Text: [text with extra information in **]
-            """
-
-        self.system_prompt_heading = """
-            Given a text sentence, find the appropriate heading for the sentence.
-
-            Return a JSON, formatted like :
-
-            ```json
-            {{
-                "Heading" : Heading of the Sentence.
-            }}
-            ```
-            """
-
-        self.system_prompt_bullets = """
-            Given a list of points, extract the main information from the points. 
-            And try to put the information in minimum words and try to keep all the main information, numbers, names in the short point.
-            If some placeholders were filled, put it just as the filled value, and its appropriate name, like appropriate name: value.
-            Don't mention anything that is missing in doc1.
-            Return a reduced size list of points.
-            """
         
-        self.status_system_prompt = """You are a document intelligence AI with expert in comparison of printed, handwritten and scanned documents."""
+        self.system_prompt = """
+        You are a helpful and expert assistant specializing in document intelligence and text comparison. 
+        Your primary role is to analyze two clauses or documents, identify only meaningful differences, 
+        and present them in a clear, structured, and professional way. 
+        You ignore minor OCR errors, spelling or formatting issues that do not affect meaning. 
+        Your responses are always precise, unbiased, and easy to interpret for auditors, compliance officers, and legal professionals in the BFSI sector.
+        """
 
-        self.user_prompt_status = """
-            Given 2 sentence, named "SENTENCE 1" and "SENTENCE 2",
-            Find if the meaning of both SENTENCE is exactly same or not.
-            Consider 3 levels of matching:
-            1. SAME : Both sentences should be word by word exactly same, no extra word is allowed in either of the sentences.
-            2. DIFFERENT : Both sentences have similar meaning with minor difference. Either of sentences can have some extra or lesser information,
-                either of sentences can have extra or less words. either of sentences can have different but similar meaning words, 
-                Note that the meaning described by each of the sentences is very similar.
-            3. MISSING : Mark status as DIFFERENT if meaning of both the sentences is completely different and they are not refering to same context.
+        self.generate_similarity_status_prompt = """
+        ## Task
+        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are exactly the same, only slightly different, or unrelated/opposite.
 
-            Also explain your thought process.
-            Return a JSON, formatted like :
-            ```json
-            {{
-                "similarity" : Same/Missing/Different.
-            }}
-            ```
-            """
+        ## Allowed normalizations before judging
+        - Ignore case, extra spaces, line breaks, punctuation differences.
+        - Tolerate minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”).
+        - Treat contractions and number word/decimal forms as equivalent (e.g., “don’t” ⇄ “do not”, “five” ⇄ “5”) when meaning is unchanged.
+        - Allow synonyms/rephrasings that preserve the proposition.
+
+        ## Labels (pick exactly one)
+        1) **SAME**
+        - Word-for-word identical.
+        - Synonymous words with the exact same meaning.
+        - Minor formatting/spelling/punctuation differences that don't alter meaning.
+
+        2) **DIFFERENT**
+        - Both sentences have similar meaning with minor difference. Either of sentences can have some extra or lesser information,either of sentences can have extra or less words.
+        - Sentences describe *very similar* things but are **not** strictly the same proposition.
+        - Typical reasons: added/omitted qualifiers, different scope/time/place/entity, narrowed/broadened amounts/ranges, changed units, or a number/date/name change that keeps the same context but alters the fact.
+        - Example patterns: “5” vs “6”; “by Friday” vs “by Monday”; “shipped” vs “will ship”.
+
+        3) **MISSING**
+        - Meanings are **not** about the same underlying claim/context (unrelated topics) **or** are logically opposite/contradictory (“is” vs “is not”).
+        - Also use if one sentence is empty or purely nonsensical relative to the other.
+
+        ## Decision procedure
+        1) Normalize text per the rules above.
+        2) Compare entities, numbers, dates, units, polarity (negation), and key relations.
+        3) If the core proposition is identical → **SAME**.
+        If closely related but factual details/constraints differ → **DIFFERENT**.
+        If unrelated or contradictory → **MISSING**.
+
+        ## Output format (JSON only)
+        Return exactly one line of JSON with:
+        - `"similarity"`: one of `"SAME"`, `"DIFFERENT"`, `"MISSING"`.
+        - `"explanation"`: a brief, plain summary (≤25 words) of why you chose that label. Do **not** reveal step-by-step reasoning or chain-of-thought.
+
+        Example:
+        {"similarity":"DIFFERENT","explanation":"Same shipment context, but delivery dates differ (Friday vs Monday), so not the exact same proposition."}
+
+        ## Inputs
+        SENTENCE 1: <<put sentence 1 here>>
+        SENTENCE 2: <<put sentence 2 here>>
+
+        """
         
-        self.SYSTEM_PROMPT = """You are a compliance officer responsible for extracting every clause and subclause from the provided PDF document image."""
+        self.SYSTEM_PROMPT_CLAUSE_EXTRACTION = """You are a compliance officer responsible for extracting every clause and subclause from the provided PDF document image."""
 
-        self.USER_PROMPT = """
+        self.USER_PROMPT_CLAUSE_EXTRACTION = """
         ## Goal/Instruction
 
         - Identify and extract all clauses, including subclauses, from the provided PDF document image.

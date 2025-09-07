@@ -245,7 +245,7 @@ class References(DZCommand):
             logger.error(f"KeyError: {e}", flush=True)
             return jsonify(
                 {
-                    "content_type": "DzReferencesUiComponent",
+                    "content_type": "DzTextUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [2]",
                     },
@@ -255,7 +255,7 @@ class References(DZCommand):
             logger.error(f"Error in References command: {e}", exc_info=True)
             return jsonify(
                 {
-                    "content_type": "DzReferencesUiComponent",
+                    "content_type": "DzTextUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [3]",
                     },

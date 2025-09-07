@@ -104,7 +104,14 @@ class DZRAGHandler:
             except Exception:
                 pass
 
-            context_list = [i.page_content for i in final_context]
+            #context_list = [i.page_content for i in final_context]
+            context_list = [
+                f"Title: {i.metadata.get('title', 'Unknown Title')}, "
+                f"Page: {i.metadata.get('page_number', 'N/A')}, "
+                f"Date: {i.metadata.get('date', 'N/A')}\n"
+                f"{i.page_content}"
+                for i in final_context
+            ]
             context = "\n".join(context_list)
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format

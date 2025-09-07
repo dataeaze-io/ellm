@@ -85,7 +85,9 @@ class DocumentUploaderWrapper:
         allowed_types = {
             'application/pdf': 'pdf',
             'application/vnd.ms-excel': 'excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'word',
+            'application/msword': 'word'
         }
         return allowed_types.get(mimetype)
         

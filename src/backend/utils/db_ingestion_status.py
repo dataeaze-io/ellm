@@ -57,11 +57,20 @@ def check_graph_db_ingestion_status(kwargs):
             if node_count < expected_nodes and rel_count < expected_rels:
                 return jsonify(
                         {
-                            "content_type": "DzChangesUiComponent",
+                            "content_type": "DzTextUiComponent",
                             "content": {
                                 "asstresponse": "Data ingestion is in progress."
                             },
                         }
                     )
+            else:
+                return jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
+                        "asstresponse": "No relationships/changes for this document.",
+                    },
+                },
+            )
         except Exception as e:
             logger.warning(f"Ingestion check failed: {e}")
