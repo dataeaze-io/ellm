@@ -230,11 +230,11 @@ const [selectedCircular, setSelectedCircular] = useState(null);
 
   const handleCircularNumberClick = (circularString) => {
     const circularNumberMatch = circularString.match(
-      /RBI\/\d{4}-\d{4}\/\d+\n(.*)/
+         /^([^/]+)\/\d{4}-\d{4}\/\d+\s+(.*)$/
     );
     let extractedCircularNumber = circularString;
     if (circularNumberMatch) {
-       extractedCircularNumber = circularNumberMatch[1];
+       extractedCircularNumber = circularNumberMatch[0];
        setSelectedCircular(extractedCircularNumber);
       handleSendMessage(`/summary ${extractedCircularNumber}`);
       setIsPromptMode(true);
