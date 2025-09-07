@@ -194,6 +194,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
 const [dictionary, setDictionary] = useState(null);
 const [spellingSuggestions, setSpellingSuggestions] = useState([]);
 const [misspelledWord, setMisspelledWord] = useState("");
+const [selectedCircular, setSelectedCircular] = useState(null);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -228,17 +229,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
   };
 
   const handleCircularNumberClick = (circularString) => {
-    const circularNumberMatch = circularString.match(
-      /RBI\/\d{4}-\d{4}\/\d+\n(.*)/
-    );
-    if (circularNumberMatch) {
-      const extractedCircularNumber = circularNumberMatch[1];
-      handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(true);
-    } else {
-      handleSendMessage(`/summary ${circularString}`);
-      setIsPromptMode(true);
-    }
+    setSelectedCircular(circularString);  
+    handleSendMessage(`/summary ${circularString}`);
+    setIsPromptMode(true);
     scrollToBottom();
   };
   const handleCancelSearch = () => {
@@ -2720,9 +2713,7 @@ const [misspelledWord, setMisspelledWord] = useState("");
                   <> */}
                     <button
                       className="action-button"
-                      onClick={() =>
-                        this.handleReferencesClick(referencesContent)
-                      }
+                      onClick={handleReferencesButtonClick}
                     >
                       References
                     </button>
@@ -2734,7 +2725,7 @@ const [misspelledWord, setMisspelledWord] = useState("");
                     </button> */}
                     <button
                       className="action-button"
-                      onClick={() => this.handleChangesClick(changesContent)}
+                      onClick={handleChangesButtonClick}
                     >
                       Changes
                     </button>
@@ -2742,7 +2733,7 @@ const [misspelledWord, setMisspelledWord] = useState("");
                 ) : ( */}
                   <button
                     className="action-button"
-                    onClick={() => this.handleActionClick(actionContent)}
+                    onClick={handleChecklistButtonClick}
                   >
                     Checklist
                   </button>
@@ -2775,6 +2766,26 @@ const [misspelledWord, setMisspelledWord] = useState("");
       actionUiComponent.transform(actionContent);
     }
   }
+
+  const handleReferencesButtonClick = () => {
+    if (selectedCircular) {
+      handleSendMessage(`/references ${selectedCircular}`);
+    }
+  };
+  
+  const handleChangesButtonClick = () => {
+    if (selectedCircular) {
+      handleSendMessage(`/changes ${selectedCircular}`);
+    }
+  };
+  
+  const handleChecklistButtonClick = () => {
+    if (selectedCircular) {
+      handleSendMessage(`/checklist ${selectedCircular}`);
+    }
+  };
+  
+
 
   const [selectedFeedback, setSelectedFeedback] = useState({});
 
