@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { FaFilter } from "react-icons/fa"; 
+import ReactMarkdown from "react-markdown";
 import "./compare_doc.css";
 
 const CompareDocumentComponent = ({ comparisonResult }) => {
