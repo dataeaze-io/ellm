@@ -301,10 +301,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                               onClick={() => handleImageClick("doc1", clause.doc1_page_num, clause.doc1_bb)}
                               style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
                             
-                             dangerouslySetInnerHTML={{
-                __html: clause.doc1_clause?.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-              }}
-                      />
+                              >
+                              <ReactMarkdown>{clause.doc1_clause || ""}</ReactMarkdown>
+                            </span>
                           
                           )}
                         </td>
@@ -321,10 +320,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                             <span
                               onClick={() => handleImageClick("doc2", clause.doc2_page_num, clause.doc2_bb)}
                               style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
-                              dangerouslySetInnerHTML={{
-                                __html: clause.doc2_clause?.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-                              }}
-                            />
+                              >
+                          <ReactMarkdown>{clause.doc2_clause || ""}</ReactMarkdown>
+                          </span>
                           )}
                         </td>
 
