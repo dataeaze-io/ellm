@@ -300,9 +300,12 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                             <span
                               onClick={() => handleImageClick("doc1", clause.doc1_page_num, clause.doc1_bb)}
                               style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
-                            >
-                              {clause.doc1_clause}
-                            </span>
+                            
+                             dangerouslySetInnerHTML={{
+                __html: clause.doc1_clause?.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+              }}
+                      />
+                          
                           )}
                         </td>
 
@@ -318,15 +321,43 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                             <span
                               onClick={() => handleImageClick("doc2", clause.doc2_page_num, clause.doc2_bb)}
                               style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
-                            >
-                              {clause.doc2_clause}
-                            </span>
+                              dangerouslySetInnerHTML={{
+                                __html: clause.doc2_clause?.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+                              }}
+                            />
                           )}
                         </td>
 
 
                           <td>{clause.status}</td>
-                          <td>{clause.bullets}</td>
+                          <td>  {clause.summary && clause.summary.length > 0 && (
+            <div>
+              <strong>Summary:</strong>
+              <ul>
+                {clause.summary.map((point, i) => (
+                  <li 
+                    key={i}
+                    dangerouslySetInnerHTML={{
+                      __html: point.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+                    }}
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {clause.details && (
+            <div>
+              <strong>Details:</strong>
+              <ul>
+                <li
+                  dangerouslySetInnerHTML={{
+                    __html: clause.details.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+                  }}
+                />
+              </ul>
+            </div>
+          )}</td>
                           <td>{clause.score}</td>
                           
                         </tr>
