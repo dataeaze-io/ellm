@@ -111,7 +111,7 @@ class Circular(DZCommand):
             if self.cfg["PLATFORM"] == 'ON_PREMISE':
                 circular_number = metadatas[0]["meta"]["subject"]
             else:
-                circular_number = metadatas[0]["meta"]["table_circular_number"]
+                circular_number = metadatas[0]["meta"].get("table_circular_number", metadatas[0]["meta"]["subject"])
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
             audit_limit_allowed,jsonfied_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
@@ -134,37 +134,26 @@ class Circular(DZCommand):
                     "path": pdf_path,
                     "regulator" : regulator,
                 }
-            action_response = self.action.run(context_document, context_date,**kwargs)
-            references_response = self.references.run(context_document, context_date, **kwargs)
-            changes_response = self.changes.run(context_document, context_date, **kwargs)
-            action_response_str = action_response.data.decode("utf-8")
-            references_response_str = references_response.data.decode("utf-8")
-            changes_response_str = changes_response.data.decode("utf-8")
-            action_response_json = json.loads(action_response_str)
-            references_response_json = json.loads(references_response_str)
-            changes_response_json = json.loads(changes_response_str)
             circular_response = {
                 "content":{
                 "circular_metadata":metadta_dic,
-                "action" :  action_response_json,
-                "changes": changes_response_json,
-                "references": references_response_json,
                 },
                 "content_type": "DzCircularUiComponent",
             }
             return jsonify(circular_response)
         except Exception as e:
             logger.error(f"[Circular] Error occurred: {e}", exc_info=True)
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
-            if any(r.lower() in public_regulators for r in regulators):
-                return handle_textdb_failure(kwargs)
-        except Exception:
-            return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "Circular not processed yet"},
-                        },
-                    )
+            try:
+                public_regulators = self.cfg.get("PUBLIC_REGULATORS", [])
+                if public_regulators and any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators):
+                    return handle_textdb_failure(kwargs)
+            except Exception as fallback_error:
+                logger.error(f"[Circular] Error in fallback handling: {fallback_error}")
+                
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {"asstresponse": "Circular not processed yet or an error occurred"},
+        })
 
     @trace
     def build_vector_DB(self: "Circular", circular_id) -> None:
