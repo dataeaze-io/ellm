@@ -156,6 +156,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                 if prompt_name == "create_checklist_prompt" and 'sheet_name' in metadata.keys():
                     page_count=self.statedb_manager.text_db.execute_query(f"""select count(*) from docmeta where id like '{metadata['id']}-%' and meta->>'doc_type'='page';""")
                     page_count = page_count[0]['count']
+                    sections = []
                     final_checklist = []
                     for i in range(page_count):
                         text1=self.statedb_manager.text_db.execute_query(f"select text from doctext where id = '{metadata['id']}-{i}';")
@@ -165,6 +166,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                             content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
                             content_dict[j] = str(json.loads(text1[0]['text'])[j])
                         
+                        section = { "text": content, "chapter_name": f'{int(i)+1}_row'}
+                        sections.append(section)
                         schema = ActionChecklist.model_json_schema()
                         user_prompt =self.prompts['textdb']["create_checklist_prompt"].format(context=content,schema=schema)
                         system_prompt =  self.prompts['textdb']["checklist_creation_system_prompt"]
@@ -178,7 +181,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         res1 = self.generator.generate_response(messages, feature="CHECKLIST_CREATION")
                         res1 = self.extract_json(res1)
                         json_string = text1[0]['text']#json.dumps(context)
-                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string), feature="CHECKLIST_CREATION")
+                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string,  schema=schema), feature="CHECKLIST_CREATION")
                         ac_res = self.extract_json(action_steps)
                         action_steps = json.loads(ac_res)
                         action = json.loads(res1)
@@ -191,7 +194,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                                 if item_a['short_title'] == item_b['short_title']:
                                     data1={
                                         'short_title': item_a['short_title'],
-                                        'steps': item_a['steps_required'],
+                                        'steps': item_a.get('steps_required', item_a.get('steps', [])),
                                         'action_item': item_b['action_item']
                                     }
                                     preprocessed_text_span = {key.lower().replace(" ", "_"): value for key, value in item_a['text_span'].items()}
@@ -199,7 +202,36 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                                     combined_checklist['checklist'].append(data1)
                     
                         final_checklist.append({'chapter_name':f'{int(i)+1}'+'_row','checklist':combined_checklist['checklist']})
-                    return ({"auditor_checklist":final_checklist},)
+                    # Prepare data structures (matching PDF processing)
+                    all_sections = {"sections": sections}
+                    excel_checklist = {"auditor_checklist": final_checklist}
+                    
+                    # Save intermediate files (same as PDF processing)
+                    new_file_path = metadata['id'] + ".json"
+                    file_name = os.path.basename(new_file_path)
+                    
+                    # Save sections file
+                    output_file_path = self.connector.master_pdf_section_path + "/" + file_name
+                    self.connector.save_json(all_sections=all_sections, file_location=output_file_path)
+                    
+                    # Save initial checklist
+                    output_file_path2 = self.connector.master_pdf_section_path + "/" + f"checklist_{file_name}"
+                    self.connector.save_json(all_sections=excel_checklist, file_location=output_file_path2)
+                    
+                    # Generate detailed steps using checklist processor 
+                    new_checklist = self.checklist_processor.main_old(
+                        section_json_path=all_sections["sections"],
+                        checklist_path=excel_checklist,
+                        span_prompt=self.prompts["textdb"]["span_prompt"],
+                        action_steps_prompt=self.prompts["textdb"]["action_steps_prompt"],
+                    )
+                    # Save final checklist with detailed steps
+                    output_file_path3 = self.connector.master_pdf_section_path + "/" + f"updated_checklist_{file_name}"
+                    self.connector.save_json(all_sections=new_checklist, file_location=output_file_path3)
+                    
+                    # Generate unique IDs and format final output
+                    formatted_checklist = self.generate_unique_ids_for_checklist(new_checklist)                    
+                    return (formatted_checklist, all_sections)
                 elif prompt_name == "create_checklist_prompt" or prompt_name == "create_checklist_prompt_regllm":
                     metadata = self.statedb_manager.text_db.execute_query(
                         f"select meta from docmeta where id = '{metadata['id']}'"
