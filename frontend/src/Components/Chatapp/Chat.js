@@ -4234,15 +4234,30 @@ const handleSendMessage = async (message = null) => {
                       answer: Response_body.message
                   });
               
-                  return; // stop further processing
+                  return; 
               }
               
-                // Check if response has new structure with components
+              if (Response_body.command === "/checklist") {
+                setIsPopupOpen(true); 
+            
+                setMessages((prev) => [
+                    ...prev,
+                    { text: Response_body.message, isUser: false, command: "/checklist" }
+                ]);
+            
+                setLastMessage({
+                    question: originalMessage,
+                    answer: Response_body.message
+                });
+            
+                return; 
+            }
+
+
                 if (Response_body.components && Array.isArray(Response_body.components)) {
-                    // Flatten all components (including nested ones)
+  
                     const allComponents = flattenComponents(Response_body.components);
                     
-                    // Add regulator and user question to each component
                     const enrichedComponents = allComponents.map(component => ({
                         ...component,
                         Regulator: component.Regulator || displayRegulator,
@@ -4261,7 +4276,7 @@ const handleSendMessage = async (message = null) => {
                                 ...prevResponses,
                                 ...chatHistoryMessages,
                                 {
-                                    components: Response_body.components, // Keep original structure for saving
+                                    components: Response_body.components, 
                                     primary_component: Response_body.primary_component
                                 }
                             ]);
@@ -4272,19 +4287,17 @@ const handleSendMessage = async (message = null) => {
                         setchatApiResponse((prevResponses) => [
                             ...prevResponses,
                             {
-                                components: Response_body.components, // Keep original structure for saving
+                                components: Response_body.components, 
                                 primary_component: Response_body.primary_component
                             }
                         ]);
                     }
 
-                    // Transform each flattened component for UI display
                     enrichedComponents.forEach(component => {
                         const Component = UIComponentFactory(component.content_type);
                         Component.transform(component);
                     });
 
-                    // Set last message based on primary component or first component
                     const primaryOrFirstComponent = enrichedComponents.find(c => 
                         c.content_type === Response_body.primary_component
                     ) || enrichedComponents[0];
@@ -4297,7 +4310,6 @@ const handleSendMessage = async (message = null) => {
                     }
 
                 } else {
-                    // Handle legacy single component structure
                     const content = Response_body["content"];
                     const content_type = Response_body["content_type"];
 
