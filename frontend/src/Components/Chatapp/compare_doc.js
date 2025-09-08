@@ -329,21 +329,28 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
 
 
                           <td>{clause.status}</td>
+
                           <td>
-                            {Array.isArray(clause.summary) && clause.summary.length > 0 && (
+                            {clause.summary && (
                               <div>
                                 <strong>Summary:</strong>
                                 <ul>
-                                  {clause.summary.map((point, i) => (
-                                    <li key={i}>
-                                      <ReactMarkdown>{point}</ReactMarkdown>
+                                  {Array.isArray(clause.summary) ? (
+                                    clause.summary.map((point, i) => (
+                                      <li key={i}>
+                                        <ReactMarkdown>{point}</ReactMarkdown>
+                                      </li>
+                                    ))
+                                  ) : (
+                                    <li>
+                                      <ReactMarkdown>{clause.summary}</ReactMarkdown>
                                     </li>
-                                  ))}
+                                  )}
                                 </ul>
                               </div>
                             )}
 
-                            {clause.details && (
+                            {clause.details && clause.details.trim() !== "" && (
                               <div>
                                 <strong>Details:</strong>
                                 <ul>
@@ -362,6 +369,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                               </div>
                             )}
                           </td>
+
 
                           <td>{clause.score}</td>
                           
