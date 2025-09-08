@@ -134,7 +134,8 @@ class Question(DZCommand):
             {
                 "content_type": "DzTextUiComponent",
                 "content": {
-                    "asstresponse": "No question results found",
+                    "asstresponse": "I apologize, but no results were found for your query. \
+                    Please consider rephrasing your question or providing additional context.",
                 },
             },
             )
@@ -172,7 +173,8 @@ class Question(DZCommand):
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
-                        "asstresponse": "No question results found",
+                        "asstresponse": "I apologize, but no results were found for your query.\
+                        Please consider rephrasing your question or providing additional context.",
                     },
                 },
             )
