@@ -50,6 +50,7 @@ class Question(DZCommand):
         """
         with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json["user_input"]
+            cfg = kwargs["cfg"]
         try:
             if kwargs["user_input"][0] == "/":
                 question = "".join(kwargs["user_input"][1:])
@@ -69,7 +70,7 @@ class Question(DZCommand):
             regulators = get_regulators(session)
             logger.info("regulator_in_question_mode",regulators)
             rag = kwargs["rag"]
-            cfg = kwargs["cfg"]
+            
             self.text_db = kwargs["text_db"]
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:

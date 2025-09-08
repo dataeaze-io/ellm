@@ -145,12 +145,12 @@ class Action(DZCommand):
         
         except Exception as e:
             logger.error(f"Exception in action command: {e}", exc_info=True)
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
-            if any(r.lower() in public_regulators for r in regulators):
-                return handle_textdb_failure(kwargs)
-
-        except Exception as e:
-            logger.error(f"An error occurred while retrieving the checklist: {e}", exc_info=True)
+            try:
+                public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+                if any(r.lower() in public_regulators for r in regulators):
+                    return handle_textdb_failure(kwargs)
+            except Exception as fallback_error:
+                logger.error(f"[Circular] Error in fallback handling: {fallback_error}")
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

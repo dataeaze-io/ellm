@@ -174,18 +174,12 @@ class Compliance(DZCommand):
         
         except Exception as e:
             logger.error(f"Error in Compliance: {e}", exc_info=True)
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
-            if any(r.lower() in public_regulators for r in regulators):
-                return handle_textdb_failure(kwargs)
-        except KeyError as k:
-            logger.error(f"KeyError: {k}")
-            return jsonify({
-                "content_type":"DzTextUiComponent",
-                "content":{
-                        "asstresponse": "No compliance circulars found",
-                        }})
-        except Exception as e:
-            logger.info("Exception", e)
+            try:
+                public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+                if any(r.lower() in public_regulators for r in regulators):
+                    return handle_textdb_failure(kwargs)
+            except KeyError as k:
+                logger.error(f"KeyError: {k}")
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
