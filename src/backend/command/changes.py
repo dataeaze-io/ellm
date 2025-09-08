@@ -253,20 +253,16 @@ class Changes(DZCommand):
             else:
                 return check_graph_db_ingestion_status(kwargs)
         except Exception:
-            return check_graph_db_ingestion_status(kwargs)
-        except KeyError:
+            try:
+                return check_graph_db_ingestion_status(kwargs)
+            except Exception as fallback_error:
+                print(f"[changes] Error in fallback handling: {fallback_error}", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
                     })
-        except Exception:
-            return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No changes found [3]"},
-                        },
-                        )
+
         
     def escape_string(self: "Changes",value):
         # Simple escaping function to replace potentially dangerous characters

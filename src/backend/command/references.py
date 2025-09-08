@@ -239,25 +239,15 @@ class References(DZCommand):
                 
         except Exception as e:
             logger.error(f"Error in References command: {e}", exc_info=True)
-            return check_graph_db_ingestion_status(kwargs)
-    
-        except KeyError as e:
-            logger.error(f"KeyError: {e}", flush=True)
+            try:
+                return check_graph_db_ingestion_status(kwargs)
+            except Exception as ingestion_error:
+                logger.error(f"Error in ingestion status check: {ingestion_error}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
-                        "asstresponse": "No relationships for this document [2]",
-                    },
-                },
-            )
-        except Exception as e:
-            logger.error(f"Error in References command: {e}", exc_info=True)
-            return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": "No relationships for this document [3]",
+                        "asstresponse": "No relationships for this document [1]",
                     },
                 },
             )
