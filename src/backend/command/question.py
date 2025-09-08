@@ -122,29 +122,20 @@ class Question(DZCommand):
             
         except Exception as e:
             logger.error(f"Exception: {e}")
-            public_regulators = cfg.get("PUBLIC_REGULATORS")
-            if any(r.lower() in public_regulators for r in regulators):
-                return handle_textdb_failure(kwargs)
-
-        except KeyError as e:
-            logger.error(f"KeyError: {e}")
+            try:
+                public_regulators = cfg.get("PUBLIC_REGULATORS")
+                if any(r.lower() in public_regulators for r in regulators):
+                    return handle_textdb_failure(kwargs)
+            except Exception as fallback_error:
+                logger.error(f"[Circular] Error in fallback handling: {fallback_error}")
+            
             return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": "No question results found",
-                    },
+            {
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": "No question results found",
                 },
-            )
-        except Exception as e:
-            logger.error(f"Exception: {e}")
-            return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": "No question results found",
-                    },
-                },
+            },
             )
 
     def response_jsonify(self, assistant_response):
