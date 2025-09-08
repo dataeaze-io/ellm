@@ -58,18 +58,23 @@ class ExcelGeneration:
         # Build "Description" column
         def build_description(row):
             summary_text = ""
-            if isinstance(row.get("summary"), list):
-                summary_text = "\n".join([f"- {s}" for s in row["summary"]])
-            elif isinstance(row.get("summary"), str):
-                summary_text = row["summary"]
+            summary_val = row.get("summary")
+
+            if isinstance(summary_val, list):
+                summary_text = "\n".join([f"- {str(s)}" for s in summary_val])
+            elif isinstance(summary_val, str):
+                summary_text = summary_val
+            elif pd.notna(summary_val):
+                summary_text = str(summary_val)
 
             details_text = row.get("details", "")
             desc = ""
             if summary_text:
                 desc += "**Summary**\n" + summary_text + "\n\n"
             if details_text:
-                desc += "**Details**\n" + details_text
+                desc += "**Details**\n" + str(details_text)
             return desc.strip()
+
 
         df_excel["Description"] = df_excel.apply(build_description, axis=1)
 
