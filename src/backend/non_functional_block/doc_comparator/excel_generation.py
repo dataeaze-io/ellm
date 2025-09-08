@@ -24,7 +24,7 @@ class ExcelGeneration:
     def _prepare_dataframe(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> pd.DataFrame:
         """
         Prepares the DataFrame for export with strict clause order preservation.
-        Also preserves image columns for later processing and ensures doc1_page_num is present.
+        Also merges summary + details into a single Description column.
         """
         # 2. Work on a copy of the DataFrame
         df_excel = df12.copy()
@@ -55,8 +55,38 @@ class ExcelGeneration:
                 except ValueError:
                     return float('inf')
             return float('inf')
+        # Build "Description" column
+        def build_description(row):
+            summary_text = ""
+            summary_val = row.get("summary")
 
-        # Add an original index to maintain exact original order within each section
+            if isinstance(summary_val, list):
+                summary_text = "\n".join([f"- {str(s)}" for s in summary_val])
+            elif isinstance(summary_val, str):
+                summary_text = summary_val
+            elif pd.notna(summary_val):
+                summary_text = str(summary_val)
+
+            details_text = row.get("details", "")
+            desc = ""
+            if summary_text:
+                desc += "**Summary**\n" + summary_text + "\n\n"
+            if details_text:
+                desc += "**Details**\n" + str(details_text)
+            return desc.strip()
+
+
+        df_excel["Description"] = df_excel.apply(build_description, axis=1)
+
+        # Drop unwanted columns
+        columns_to_drop = [
+            "Difference", "Bullets", "highlights", "Highlights",
+            "summary", "details", "doc1_bb", "doc2_bb",
+            "clause_id", "doc2_clause_type"  # merged into Description
+        ]
+        df_excel = df_excel.drop(columns=[c for c in columns_to_drop if c in df_excel.columns], errors='ignore')
+
+        # Keep ordering logic
         df_excel['_original_index'] = range(len(df_excel))
 
         if 'clause_id' in df_excel.columns:
@@ -137,10 +167,13 @@ class ExcelGeneration:
         })
         return merge_format,doc_format,header_format,text_format,number_format,status_format
 
-    def _write_data_cells(self, worksheet, export_df, row_idx, excel_row, column_widths, doc1_images, doc2_images, doc1_col_idx, doc2_col_idx, text_format, number_format, status_format):
+    def _write_data_cells(
+        self, worksheet, export_df, row_idx, excel_row, column_widths,
+        doc1_images, doc2_images, doc1_col_idx, doc2_col_idx,
+        text_format, number_format, status_format, workbook
+    ):
         """
-        Second pass: write each cell with proper formatting and adjust row heights.
-        This includes embedding images for document columns and standard text or number handling for other columns.
+        Write each cell with proper formatting and adjust row heights.
         """
         max_lines = 1  # track max lines in the row for height adjustment
 
@@ -164,7 +197,9 @@ class ExcelGeneration:
 
         # If we have images, make sure row is tall enough
         if has_doc1_img_data or has_doc2_img_data:
-            max_lines = max(max_lines, 15)  # Minimum height for image rows
+            max_lines = max(max_lines, 15)
+
+        bold_format = workbook.add_format({'bold': True, 'valign': 'top', 'text_wrap': True})
 
         # Second pass: write each cell with proper formatting
         for col_idx, column in enumerate(export_df.columns):
@@ -218,6 +253,17 @@ class ExcelGeneration:
                 worksheet.write_number(excel_row, col_idx, float(cell_value), number_format)
             elif column == 'Status':
                 worksheet.write_string(excel_row, col_idx, str(cell_value), status_format)
+            elif isinstance(cell_value, str) and "**" in cell_value:
+                parts = []
+                tokens = cell_value.split("**")
+                for i, token in enumerate(tokens):
+                    if i % 2 == 1:  # inside ** **
+                        parts.append(bold_format)
+                        parts.append(token)
+                    else:
+                        if token:
+                            parts.append(token)
+                worksheet.write_rich_string(excel_row, col_idx, *parts, text_format)
             else:
                 worksheet.write_string(excel_row, col_idx, str(cell_value), text_format)
 
@@ -304,12 +350,12 @@ class ExcelGeneration:
             # Define desired column order with doc1_page_num as the first column
             desired_order = [
                 'doc1_page_num',
-                'Section Name', 
-                f'Document 1 ({doc1_name})', 
-                f'Document 2 ({doc2_name})', 
-                'Status', 
-                'Bullets', 
-                'String Matching Score(%)', 
+                'Section Name',
+                f'Document 1 ({doc1_name})',
+                f'Document 2 ({doc2_name})',
+                'Status',
+                'Description',
+                'String Matching Score(%)',
                 'doc2_page_num'
             ]
             
@@ -335,10 +381,8 @@ class ExcelGeneration:
                 f'Document 1 ({doc1_name})': 60,
                 f'Document 2 ({doc2_name})': 60,
                 'Status': 15,
-                'Difference': 40,
-                'Bullets': 40,
-                'String Matching Score(%)': 60,
-                'Highlights': 40,
+                'Description': 70,
+                'String Matching Score(%)': 25,
                 'doc2_page_num': 15
             }
             merge_format,doc_format,header_format,text_format,number_format,status_format = self._set_formats(workbook)
@@ -366,9 +410,13 @@ class ExcelGeneration:
 
             # Write data cells with proper formatting and adjust row heights
             for row_idx in range(len(export_df)):
-                excel_row = row_idx + 3  # data rows start after 3 header rows
-                self._write_data_cells(worksheet, export_df, row_idx, excel_row, column_widths, doc1_images, doc2_images, doc1_col_idx, doc2_col_idx, text_format, number_format, status_format)
-            
+                excel_row = row_idx + 3
+                self._write_data_cells(
+                    worksheet, export_df, row_idx, excel_row, column_widths,
+                    doc1_images, doc2_images, doc1_col_idx, doc2_col_idx,
+                    text_format, number_format, status_format, workbook
+                )
+
             self._merge_doc1_page_num_cells(worksheet, export_df, merge_format)
 
             # Freeze the top three rows (doc names and header)
