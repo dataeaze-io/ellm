@@ -122,13 +122,13 @@ class Question(DZCommand):
             )
             
         except Exception as e:
-            logger.error(f"Exception: {e}")
+            logger.error(f"Exception in question : {e}")
             try:
                 public_regulators = cfg.get("PUBLIC_REGULATORS")
                 if any(r.lower() in public_regulators for r in regulators):
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:
-                logger.error(f"[Circular] Error in fallback handling: {fallback_error}")
+                logger.error(f"[question] Error in fallback handling: {fallback_error}")
             
             return jsonify(
             {
