@@ -175,7 +175,7 @@ const ChatUI = () => {
   const [sonarEndDate, setSonarEndDate] = useState("");
   const [contextSize, setContextSize] = useState("high");
   const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
-  const [chatMode, setChatMode] = useState("normal"); 
+  const [chatMode, setChatMode] = useState("advanced"); 
   const [showStartDate, setShowStartDate] = useState(false);
   const [showEndDate, setShowEndDate] = useState(false);
   const [showContextDropdown, setShowContextDropdown] = useState(false);
@@ -1156,18 +1156,6 @@ const selectedCircularRef = useRef(null);
     }
   }, [selectedRegulator]);
 
-  useEffect(() => {
-    async function fetchTopics() {
-      try {
-        const response = await axios.get(config.GET_TOPICS);
-        setTopicsData(response.data);
-      } catch (error) {
-        console.error("Error fetching topics data:", error);
-      }
-    }
-    fetchTopics();
-    fetchRegulators();
-  }, []);
 
   const debouncedUpdateSelection = useCallback(
     debounce((updatedSelected) => {
@@ -1289,14 +1277,7 @@ const selectedCircularRef = useRef(null);
       console.error("Error fetching regulators:", error);
     }
   };
-  useEffect(() => {
-    if (chatMode === "advanced") {
-      setShowContextDropdown(true);
-      setShowEndDate(true);
-      setShowStartDate(true);
-      fetchDomains();
-    }
-  }, [chatMode]);
+ 
   
   const fetchDomains = async () => {
     try {
@@ -2729,36 +2710,32 @@ const selectedCircularRef = useRef(null);
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {/* {!hasRegulatorInList ? (
-                  <> */}
+                  {!config.SAAS_DEPLOYMENT ? (
+                    <>
+                      <button
+                        className="action-button"
+                        onClick={handleReferencesButtonClick}
+                      >
+                        References
+                      </button>
+
+                      <button
+                        className="action-button"
+                        onClick={handleChangesButtonClick}
+                      >
+                        Changes
+                      </button>
+                    </>
+                  ) : (
                     <button
                       className="action-button"
-                      onClick={handleReferencesButtonClick}
-                    >
-                      References
-                    </button>
-                    {/* <button
-                      className="action-button"
-                      onClick={() => this.handleActionClick(actionContent)}
+                      onClick={handleChecklistButtonClick}
                     >
                       Checklist
-                    </button> */}
-                    <button
-                      className="action-button"
-                      onClick={handleChangesButtonClick}
-                    >
-                      Changes
                     </button>
-                  {/* </>
-                ) : ( */}
-                  <button
-                    className="action-button"
-                    onClick={handleChecklistButtonClick}
-                  >
-                    Checklist
-                  </button>
-                {/* )} */}
-              </div>
+                  )}
+                </div>
+
             </div>
           ),
         };
@@ -4155,9 +4132,9 @@ const handleSendMessage = async (message = null) => {
             : String(inputText || "").trim();
     let textToSend = originalMessage;
     
-    if (chatMode === "advanced") {
-        textToSend = `/sonarq ${textToSend}`;
-    }
+    if (config.SAAS_DEPLOYMENT) {
+      textToSend = `/sonarq ${textToSend}`;
+  }
     
     controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
@@ -4206,7 +4183,7 @@ const handleSendMessage = async (message = null) => {
                 user_input: textToSend,
             };
 
-            if (chatMode === "advanced") {
+            if (config.SAAS_DEPLOYMENT) {
                 payload.domain = selectedDomains.includes("Other")
                     ? [
                         ...selectedDomains.filter((d) => d !== "Other"),
@@ -6245,11 +6222,16 @@ const handleChatHistoryClick = async (index) => {
                     placement="top"
                   >
                     <div className="token-usage-header">
-                      Plan: <strong>{subscriptionPlan}</strong> &nbsp; | &nbsp;
-                      Usage: <strong>{String(tokenUsage)}</strong>
+                      <div>
+                        Plan: <strong>{subscriptionPlan}</strong>
+                      </div>
+                      <div>
+                        Usage: <strong>{String(tokenUsage)}</strong>
+                      </div>
                     </div>
                   </Tooltip>
                 )}
+
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -6849,190 +6831,178 @@ const handleChatHistoryClick = async (index) => {
                         className="input-box"
                         disabled={isLoading}
                       />  
-                      {config.saas_deployment && (
-                      <div className="advanced-icons">  
-                     <div className="chat-mode-toggle">
-                      <label className="label-switch">Normal</label>
-                      <label className="switch">
-                        <input
-                          type="checkbox"
-                          checked={chatMode === "advanced"}
-                          onChange={() =>
-                            setChatMode((prev) => (prev === "normal" ? "advanced" : "normal"))
-                          }
-                        />
-                        <span className="slider round"></span>
-                      </label>
-                      <label className="label-switch">Advanced</label>
-                    </div>
+                      {config.SAAS_DEPLOYMENT && (
+                        <div className="advanced-icons">  
 
-                    {chatMode === "advanced" && (
-                      <div className="advanced-controls-icons">
-                     <Tooltip title="Search before date" placement="top">
-                        <FontAwesomeIcon
-                          icon={faCalendarAlt}
-                          className="sonar-icon"
-                          onClick={() => {
-                            setShowStartDate(true);
-                            setShowEndDate(false);
-                            setShowContextDropdown(false);
-                          }}
-                        />
-                      </Tooltip>
-
-                      <Tooltip title="Search after date" placement="top">
-                        <FontAwesomeIcon
-                          icon={faCalendarAlt}
-                          className="sonar-icon"
-                          onClick={() => {
-                            setShowStartDate(false);
-                            setShowEndDate(true);
-                            setShowContextDropdown(false);
-                          }}
-                        />
-                      </Tooltip>
-
-                      <Tooltip title="Context-based search" placement="top">
-                        <FontAwesomeIcon
-                          icon={faChevronDown}
-                          className="sonar-icon"
-                          onClick={() => {
-                            setShowStartDate(false);
-                            setShowEndDate(false);
-                            setShowContextDropdown(true);
-                          }}
-                        />
-                      </Tooltip>
-                      <div
-                          className="domain-dropdown-wrapper"
-                          ref={domainDropdownRef} 
-                        >
-                          <div
-                            className="domain-dropdown-toggle"
-                            onClick={() => setShowDomainDropdown((prev) => !prev)}
-                            title={
-                              selectedDomains.length > 0
-                                ? selectedDomains.join(", ")
-                                : "Select Domain"
-                            }
-                          >
-                            <span className="selected-domains-text">
-                              {(() => {
-                                const text = selectedDomains.join(", ");
-                                return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
-                              })()}
-                            </span>
-                            <span className="dropdown-arrow">▼</span>
-                          </div>
-
-                          {showDomainDropdown && (
-                            <div className="domain-dropdown-menu">
-                              <input
-                                type="text"
-                                className="domain-search"
-                                placeholder="Search domain..."
-                                value={domainSearch}
-                                onChange={(e) => setDomainSearch(e.target.value)}
+                          {/* Directly show advanced controls without toggle */}
+                          <div className="advanced-controls-icons">
+                            <Tooltip title="Search before date" placement="top">
+                              <FontAwesomeIcon
+                                icon={faCalendarAlt}
+                                className="sonar-icon"
+                                onClick={() => {
+                                  setShowStartDate(true);
+                                  setShowEndDate(false);
+                                  setShowContextDropdown(false);
+                                }}
                               />
-                              <div className="domain-options">
-                                {domains
-                                  .filter((d) =>
-                                    d.toLowerCase().includes(domainSearch.toLowerCase())
-                                  )
-                                  .map((domain, idx) => {
-                                    const isSelected = selectedDomains.includes(domain);
-                                    return (
-                                      <label key={idx} className="domain-option">
-                                        <input
-                                          type="checkbox"
-                                          checked={isSelected}
-                                          onChange={() => {
-                                            setSelectedDomains((prev) =>
-                                              prev.includes(domain)
-                                                ? prev.filter((item) => item !== domain)
-                                                : [...prev, domain]
-                                            );
-                                          }}
-                                        />
-                                        {domain}
-                                      </label>
-                                    );
-                                  })}
+                            </Tooltip>
 
-                          
-                                <label className="domain-option">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedDomains.includes("Other")}
-                                    onChange={() => {
-                                      setSelectedDomains((prev) =>
-                                        prev.includes("Other")
-                                          ? prev.filter((item) => item !== "Other")
-                                          : [...prev, "Other"]
-                                      );
-                                    }}
-                                  />
-                                  Other
-                                </label>
+                            <Tooltip title="Search after date" placement="top">
+                              <FontAwesomeIcon
+                                icon={faCalendarAlt}
+                                className="sonar-icon"
+                                onClick={() => {
+                                  setShowStartDate(false);
+                                  setShowEndDate(true);
+                                  setShowContextDropdown(false);
+                                }}
+                              />
+                            </Tooltip>
 
-                                {selectedDomains.includes("Other") && (
+                            <Tooltip title="Context-based search" placement="top">
+                              <FontAwesomeIcon
+                                icon={faChevronDown}
+                                className="sonar-icon"
+                                onClick={() => {
+                                  setShowStartDate(false);
+                                  setShowEndDate(false);
+                                  setShowContextDropdown(true);
+                                }}
+                              />
+                            </Tooltip>
+
+                            {/* Domain Dropdown */}
+                            <div
+                              className="domain-dropdown-wrapper"
+                              ref={domainDropdownRef} 
+                            >
+                              <div
+                                className="domain-dropdown-toggle"
+                                onClick={() => setShowDomainDropdown((prev) => !prev)}
+                                title={
+                                  selectedDomains.length > 0
+                                    ? selectedDomains.join(", ")
+                                    : "Select Domain"
+                                }
+                              >
+                                <span className="selected-domains-text">
+                                  {(() => {
+                                    const text = selectedDomains.join(", ");
+                                    return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
+                                  })()}
+                                </span>
+                                <span className="dropdown-arrow">▼</span>
+                              </div>
+
+                              {showDomainDropdown && (
+                                <div className="domain-dropdown-menu">
                                   <input
                                     type="text"
-                                    className="other-domain-input"
-                                    placeholder="Enter custom domain"
-                                    value={customDomain}
-                                    onChange={(e) => setCustomDomain(e.target.value)}
+                                    className="domain-search"
+                                    placeholder="Search domain..."
+                                    value={domainSearch}
+                                    onChange={(e) => setDomainSearch(e.target.value)}
                                   />
-                                )}
-                              </div>
+                                  <div className="domain-options">
+                                    {domains
+                                      .filter((d) =>
+                                        d.toLowerCase().includes(domainSearch.toLowerCase())
+                                      )
+                                      .map((domain, idx) => {
+                                        const isSelected = selectedDomains.includes(domain);
+                                        return (
+                                          <label key={idx} className="domain-option">
+                                            <input
+                                              type="checkbox"
+                                              checked={isSelected}
+                                              onChange={() => {
+                                                setSelectedDomains((prev) =>
+                                                  prev.includes(domain)
+                                                    ? prev.filter((item) => item !== domain)
+                                                    : [...prev, domain]
+                                                );
+                                              }}
+                                            />
+                                            {domain}
+                                          </label>
+                                        );
+                                      })}
+
+                                    {/* Other option */}
+                                    <label className="domain-option">
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedDomains.includes("Other")}
+                                        onChange={() => {
+                                          setSelectedDomains((prev) =>
+                                            prev.includes("Other")
+                                              ? prev.filter((item) => item !== "Other")
+                                              : [...prev, "Other"]
+                                          );
+                                        }}
+                                      />
+                                      Other
+                                    </label>
+
+                                    {selectedDomains.includes("Other") && (
+                                      <input
+                                        type="text"
+                                        className="other-domain-input"
+                                        placeholder="Enter custom domain"
+                                        value={customDomain}
+                                        onChange={(e) => setCustomDomain(e.target.value)}
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
+                          </div>
+
+                          {/* Conditional Calendar/Dropdown Inputs */}
+                          {showStartDate && (
+                            <input
+                              type="date"
+                              value={sonarStartDate}
+                              onChange={(e) => {
+                                setSonarStartDate(e.target.value);
+                                setInputText(`search_before_date_filter: ${e.target.value}`);
+                                setShowStartDate(false);
+                              }}
+                            />
+                          )}
+
+                          {showEndDate && (
+                            <input
+                              type="date"
+                              value={sonarEndDate}
+                              onChange={(e) => {
+                                setSonarEndDate(e.target.value);
+                                setInputText(`search_after_date_filter: ${e.target.value}`);
+                                setShowEndDate(false);
+                              }}
+                            />
+                          )}
+
+                          {showContextDropdown && (
+                            <select
+                              className="context-dropdown"
+                              value={contextSize}
+                              onChange={(e) => {
+                                setContextSize(e.target.value);
+                                setInputText(`search_context_size: ${e.target.value}`);
+                                setShowContextDropdown(false);
+                              }}
+                            >
+                              <option value="high">High</option>
+                              <option value="medium">Medium</option>
+                              <option value="low">Low</option>
+                            </select>
                           )}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Conditional Calendar/Dropdown Inputs */}
-                    {showStartDate && (
-                      <input
-                        type="date"
-                        value={sonarStartDate}
-                        onChange={(e) => {
-                          setSonarStartDate(e.target.value);
-                          setInputText(`search_before_date_filter: ${e.target.value}`);
-                          setShowStartDate(false);
-                        }}
-                      />
-                    )}
-
-                    {showEndDate && (
-                      <input
-                        type="date"
-                        value={sonarEndDate}
-                        onChange={(e) => {
-                          setSonarEndDate(e.target.value);
-                          setInputText(`search_after_date_filter: ${e.target.value}`);
-                          setShowEndDate(false);
-                        }}
-                      />
-                    )}
-
-                    {showContextDropdown && (
-                      <select
-                      className="context-dropdown"
-                        value={contextSize}
-                        onChange={(e) => {
-                          setContextSize(e.target.value);
-                          setInputText(`search_context_size: ${e.target.value}`);
-                          setShowContextDropdown(false);
-                        }}
-                      >
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
-                      </select>
-                    )}
-                    </div> 
-                       )}
                     </div>          
                       <PopupForm
                         isOpen={isPopupOpen}
