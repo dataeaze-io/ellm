@@ -350,25 +350,26 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                               </div>
                             )}
 
-                            {clause.details && clause.details.trim() !== "" && (
-                              <div>
-                                <strong>Details:</strong>
-                                <ul>
-                                  {Array.isArray(clause.details) ? (
-                                    clause.details.map((point, i) => (
-                                      <li key={i}>
-                                        <ReactMarkdown>{point}</ReactMarkdown>
-                                      </li>
-                                    ))
-                                  ) : (
-                                    <li>
-                                      <ReactMarkdown>{clause.details}</ReactMarkdown>
+                        {clause.details && (
+                            <div>
+                              <strong>Details:</strong>
+                              <ul>
+                                {Array.isArray(clause.details) ? (
+                                  clause.details.map((point, i) => (
+                                    <li key={i}>
+                                      <ReactMarkdown>{point}</ReactMarkdown>
                                     </li>
-                                  )}
-                                </ul>
-                              </div>
-                            )}
+                                  ))
+                                ) : (
+                                  <li>
+                                    <ReactMarkdown>{clause.details}</ReactMarkdown>
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
                           </td>
+
 
 
                           <td>{clause.score}</td>
