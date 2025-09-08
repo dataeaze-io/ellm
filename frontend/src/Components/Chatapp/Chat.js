@@ -194,7 +194,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
 const [dictionary, setDictionary] = useState(null);
 const [spellingSuggestions, setSpellingSuggestions] = useState([]);
 const [misspelledWord, setMisspelledWord] = useState("");
-const [selectedCircular, setSelectedCircular] = useState(null);
+const selectedCircularRef = useRef(null);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -229,11 +229,31 @@ const [selectedCircular, setSelectedCircular] = useState(null);
   };
 
   const handleCircularNumberClick = (circularString) => {
-    setSelectedCircular(circularString);  
-    handleSendMessage(`/summary ${circularString}`);
+    const cleanedCircular = circularString.trim();
+  selectedCircularRef.current = cleanedCircular; 
+  handleSendMessage(`/summary ${cleanedCircular}`);
     setIsPromptMode(true);
     scrollToBottom();
   };
+
+  const handleReferencesButtonClick = () => {
+    if (selectedCircularRef.current) {
+      handleSendMessage(`/references ${selectedCircularRef.current}`);
+    }
+  };
+  
+  const handleChangesButtonClick = () => {
+    if (selectedCircularRef.current) {
+      handleSendMessage(`/changes ${selectedCircularRef.current}`);
+    }
+  };
+  
+  const handleChecklistButtonClick = () => {
+    if (selectedCircularRef.current) {
+      handleSendMessage(`/checklist ${selectedCircularRef.current}`);
+    }
+  };
+
   const handleCancelSearch = () => {
     if (controllerRefBrowse.current) controllerRefBrowse.current.abort();
     if (controllerRefSend.current) controllerRefSend.current.abort();
@@ -2767,24 +2787,6 @@ const [selectedCircular, setSelectedCircular] = useState(null);
     }
   }
 
-  const handleReferencesButtonClick = () => {
-    if (selectedCircular) {
-      handleSendMessage(`/references ${selectedCircular}`);
-    }
-  };
-  
-  const handleChangesButtonClick = () => {
-    if (selectedCircular) {
-      handleSendMessage(`/changes ${selectedCircular}`);
-    }
-  };
-  
-  const handleChecklistButtonClick = () => {
-    if (selectedCircular) {
-      handleSendMessage(`/checklist ${selectedCircular}`);
-    }
-  };
-  
 
 
   const [selectedFeedback, setSelectedFeedback] = useState({});
@@ -4049,7 +4051,6 @@ const [selectedCircular, setSelectedCircular] = useState(null);
         }
   
         const data = await response.json();
-        console.log("✅ Raw API response:", data);
   
         if (!Array.isArray(data)) {
           console.error("❌ API response is not an array");
@@ -4057,9 +4058,7 @@ const [selectedCircular, setSelectedCircular] = useState(null);
         }
   
         // Filter based on selected regulator
-        const filteredDocs = data.filter(doc => doc.regulator?.toLowerCase() === regulator.toLowerCase());
-        console.log("🔍 Filtered docs for regulator:", regulator, filteredDocs);
-  
+        const filteredDocs = data.filter(doc => doc.regulator?.toLowerCase() === regulator.toLowerCase());  
         const suggestions = filteredDocs.flatMap((doc, index) => {
           const entries = [
             doc.table_circular_number,
@@ -4072,7 +4071,6 @@ const [selectedCircular, setSelectedCircular] = useState(null);
           return entries;
         });
   
-        console.log("✅ Filtered circular suggestions:", suggestions);
         setDocData(filteredDocs);
         setCircularSuggestions(suggestions);
       } catch (error) {
