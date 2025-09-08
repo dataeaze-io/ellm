@@ -122,7 +122,7 @@ class Question(DZCommand):
             
         except Exception as e:
             logger.error(f"Exception: {e}")
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+            public_regulators = cfg.get("PUBLIC_REGULATORS")
             if any(r.lower() in public_regulators for r in regulators):
                 return handle_textdb_failure(kwargs)
 
