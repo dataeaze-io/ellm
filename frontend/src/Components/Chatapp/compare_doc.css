@@ -380,6 +380,40 @@ background-color: #f2f2f2;
 text-align: center;
 }
 
+.chat-clauses-table {
+  table-layout: fixed;   /* Force fixed column widths */
+  width: 100%;           /* Stretch table to container */
+  border-collapse: collapse;
+}
+
+.chat-clauses-table th,
+.chat-clauses-table td {
+  text-align: left;
+  padding: 8px;
+  word-wrap: break-word; /* Wrap long text */
+  white-space: normal;
+}
+
+/* Column widths */
+.chat-clauses-table th:nth-child(1),
+.chat-clauses-table td:nth-child(1) {
+  width: 5%; /* Id column small */
+}
+
+.chat-clauses-table th:nth-child(2),
+.chat-clauses-table td:nth-child(2),
+.chat-clauses-table th:nth-child(3),
+.chat-clauses-table td:nth-child(3),
+.chat-clauses-table th:nth-child(4),
+.chat-clauses-table td:nth-child(4),
+.chat-clauses-table th:nth-child(5),
+.chat-clauses-table td:nth-child(5),
+.chat-clauses-table th:nth-child(6),
+.chat-clauses-table td:nth-child(6) {
+  width: 19%; /* Distribute remaining equally */
+}
+
+
 .clauses-table td.status-exact {
 color: green;
 font-weight: bold;

@@ -329,29 +329,49 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
 
 
                           <td>{clause.status}</td>
-                          <td>  {clause.summary && clause.summary.length > 0 && (
-            <div>
-              <strong>Summary:</strong>
-              <ul>
-                {clause.summary.map((point, i) => (
-                 <li key={i}>
-                 <ReactMarkdown>{point}</ReactMarkdown>
-               </li>
-                ))}
-              </ul>
-            </div>
-          )}
 
-          {clause.details && (
-            <div>
-              <strong>Details:</strong>
-              <ul>
-              <li>
-                  <ReactMarkdown>{clause.details}</ReactMarkdown>
-                </li>
-              </ul>
-            </div>
-          )}</td>
+                          <td>
+                            {clause.summary && (
+                              <div>
+                                <strong>Summary:</strong>
+                                <ul>
+                                  {Array.isArray(clause.summary) ? (
+                                    clause.summary.map((point, i) => (
+                                      <li key={i}>
+                                        <ReactMarkdown>{point}</ReactMarkdown>
+                                      </li>
+                                    ))
+                                  ) : (
+                                    <li>
+                                      <ReactMarkdown>{clause.summary}</ReactMarkdown>
+                                    </li>
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+
+                        {clause.details && (
+                            <div>
+                              <strong>Details:</strong>
+                              <ul>
+                                {Array.isArray(clause.details) ? (
+                                  clause.details.map((point, i) => (
+                                    <li key={i}>
+                                      <ReactMarkdown>{point}</ReactMarkdown>
+                                    </li>
+                                  ))
+                                ) : (
+                                  <li>
+                                    <ReactMarkdown>{clause.details}</ReactMarkdown>
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                          </td>
+
+
+
                           <td>{clause.score}</td>
                           
                         </tr>

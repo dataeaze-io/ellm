@@ -50,6 +50,7 @@ class Question(DZCommand):
         """
         with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json["user_input"]
+            cfg = kwargs["cfg"]
         try:
             if kwargs["user_input"][0] == "/":
                 question = "".join(kwargs["user_input"][1:])
@@ -69,7 +70,7 @@ class Question(DZCommand):
             regulators = get_regulators(session)
             logger.info("regulator_in_question_mode",regulators)
             rag = kwargs["rag"]
-            cfg = kwargs["cfg"]
+            
             self.text_db = kwargs["text_db"]
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:
@@ -121,30 +122,22 @@ class Question(DZCommand):
             )
             
         except Exception as e:
-            logger.error(f"Exception: {e}")
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
-            if any(r.lower() in public_regulators for r in regulators):
-                return handle_textdb_failure(kwargs)
-
-        except KeyError as e:
-            logger.error(f"KeyError: {e}")
+            logger.error(f"Exception in question : {e}")
+            try:
+                public_regulators = cfg.get("PUBLIC_REGULATORS")
+                if any(r.lower() in public_regulators for r in regulators):
+                    return handle_textdb_failure(kwargs)
+            except Exception as fallback_error:
+                logger.error(f"[question] Error in fallback handling: {fallback_error}")
+            
             return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": "No question results found",
-                    },
+            {
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": "I apologize, but no results were found for your query. \
+                    Please consider rephrasing your question or providing additional context.",
                 },
-            )
-        except Exception as e:
-            logger.error(f"Exception: {e}")
-            return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": "No question results found",
-                    },
-                },
+            },
             )
 
     def response_jsonify(self, assistant_response):
@@ -180,7 +173,8 @@ class Question(DZCommand):
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
-                        "asstresponse": "No question results found",
+                        "asstresponse": "I apologize, but no results were found for your query.\
+                        Please consider rephrasing your question or providing additional context.",
                     },
                 },
             )

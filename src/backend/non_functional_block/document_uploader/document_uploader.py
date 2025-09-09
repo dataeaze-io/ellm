@@ -9,6 +9,7 @@ import uuid
 import pytz
 import random
 import xxhash
+import subprocess
 from pathlib import Path
 import logging
 from src.backend.non_functional_block.rbac.access_required import api_access_required
@@ -206,8 +207,9 @@ class DocumentUploaderWrapper:
         if file.filename == '':
             return self._create_error_response("No file selected for uploading")
             
-        if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
-            return self._create_error_response("Only PDF, EXCEL files are allowed")
+        if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx', '.doc', '.docx')):
+            return self._create_error_response("Only PDF, EXCEL, WORD files are allowed")
+
             
         return None
     
@@ -390,10 +392,22 @@ class DocumentUploaderWrapper:
             File extension (.pdf, .xls, .xlsx)
         """
         destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
-        file_path = [os.path.join(destination_folder, f"{pdf_id}"+f"{file_extension}")]
-        self.connector.save_pdf(file_content, file_path[0])
-        return file_path
-    
+        os.makedirs(destination_folder, exist_ok=True)
+
+        # For Word files: first save locally, then convert to PDF
+        if file_extension in ['.doc', '.docx']:
+            word_file_path = os.path.join(destination_folder, f"{pdf_id}{file_extension}")
+            with open(word_file_path, "wb") as f:
+                f.write(file_content)
+            # Convert Word to PDF
+            pdf_file_path = self._convert_word_to_pdf(word_file_path, destination_folder)
+            return [pdf_file_path]  # return as list
+
+        # For PDF or other files
+        file_path = os.path.join(destination_folder, f"{pdf_id}{file_extension}")
+        self.connector.save_pdf(file_content, file_path)
+        return [file_path]  # return as list
+
     def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension,email,session_data):
         """
         Background task to save and process uploaded document.
@@ -537,4 +551,23 @@ class DocumentUploaderWrapper:
                 
         except Exception as e:
             print(f"❌ Error updating connector session: {e}", flush=True)
-        
+    
+    def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
+        """
+        Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
+        Returns the file path of the converted PDF.
+        """
+        output_folder = upload_folder
+        command = [
+            'libreoffice',
+            '--headless',
+            "--convert-to", "pdf",
+            "--outdir", output_folder,
+            input_file
+        ]
+
+        subprocess.run(command, check=False)
+        base_name = os.path.splitext(os.path.basename(input_file))[0]
+        pdf_file = os.path.join(output_folder, f"{base_name}.pdf")
+        logging.info(f"Converted {input_file} to {pdf_file}")
+        return pdf_file
