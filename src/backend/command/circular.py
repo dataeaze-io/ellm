@@ -144,7 +144,10 @@ class Circular(DZCommand):
         except Exception as e:
             logger.error(f"[Circular] Error occurred: {e}", exc_info=True)
             try:
-                public_regulators = self.cfg.get("PUBLIC_REGULATORS", [])
+                session = kwargs["session"]
+                cfg = kwargs["cfg"]
+                regulators = get_regulators(session,cfg)
+                public_regulators = cfg.get("PUBLIC_REGULATORS", [])
                 if public_regulators and any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators):
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:

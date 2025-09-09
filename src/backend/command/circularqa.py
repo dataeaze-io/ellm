@@ -115,8 +115,10 @@ class Circularqa(DZCommand):
             )
         except Exception as e:
             logger.error(f"Error in Circularqa run method: {e}", exc_info=True)
-            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
-            regulators = get_regulators(self.session,cfg = kwargs["cfg"])
+            session = kwargs["session"]
+            cfg = kwargs["cfg"]
+            regulators = get_regulators(session,cfg)
+            public_regulators = cfg.get("PUBLIC_REGULATORS", [])
             if any(r.lower() in public_regulators for r in regulators):
                 return handle_textdb_failure(kwargs)
         except KeyError as e:
