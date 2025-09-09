@@ -1768,6 +1768,9 @@ background-color: rgba(0, 0, 0, 0.4);
   width: 100%;
   position: relative;
 }
+.upload-btn-icon{
+  cursor: pointer;
+}
 .metadatamodal-content {
 background-color: #fefefe;
 margin: 15% auto;
@@ -2255,9 +2258,9 @@ input:checked + .slider:before {
   background: #f0f3f6;
 }
 .suggestions-container {
-position: absolute;
-left: 10.5%;
-bottom: 174px;
+/* position: absolute; */
+margin-left: 10.5%;
+margin-bottom: 15px;
 width: 60%;
 max-height: 50%;
 overflow-y: auto;

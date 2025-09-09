@@ -20,9 +20,11 @@
   }
   .dropdown-placeholder{
     width: 100%;
+    color: black;
   }
   .arrow {
     margin-left: 10px; 
+    color: black;
   }
   
   .dropdown-options {
@@ -81,22 +83,26 @@
      */
 
     .multi-select-dropdown {
-      width: 300px; /* fixed width */
       position: relative;
       font-family: sans-serif;
     }
     
-    .dropdown-header {
+    .multiselect-dropdown-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 40px;
+      min-height: 25px;
       padding: 6px 10px;
       border: 1px solid #ccc;
       border-radius: 6px;
       background: #fff;
       cursor: pointer;
       flex-wrap: nowrap;
+      align-items: center;
+      border-bottom: 1px solid #ddd;
+      display: flex ;
+      font-weight: 700;
+      justify-content: space-between;
     }
     
     .dropdown-chips-container {

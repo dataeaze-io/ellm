@@ -152,6 +152,11 @@ z-index: 1000;
   bottom: 100%;  
   top: auto;    
 }
+
+.select-columns-container .multi-select-dropdown {
+  width: 300px; 
+}
+
 .regulator-tooltip {
 position: absolute;
 background-color: #333;
