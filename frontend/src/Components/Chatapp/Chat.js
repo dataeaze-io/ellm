@@ -6333,7 +6333,7 @@ const handleChatHistoryClick = async (index) => {
               style={{ display: "none" }}
               multiple
             />
-            <label>
+            <label className="upload-btn-icon">
               {isCollapsed ? (
                 <FaUpload title="Upload File" className="upload-icon" />
               ) : (
@@ -6778,6 +6778,31 @@ const handleChatHistoryClick = async (index) => {
                     <div className="loaderr"></div>
                   </div>
                   )}
+                   <div
+                        className={`suggestions-container ${
+                          suggestionsVisible ? "visible" : ""
+                        }`}
+                      >
+                        {suggestionsVisible && (
+                          <ul className="suggestions-list">
+                            {suggestions.map((suggestion, index) => (
+                              <li
+                                key={index}
+                                className={`suggestion-item ${
+                                  index === selectedSuggestionIndex
+                                    ? "selected-suggestion"
+                                    : ""
+                                }`}
+                                onClick={() =>
+                                  handleSuggestionClick(suggestion)
+                                }
+                              >
+                                {suggestion}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                   {!fileUploadVisible && (
                   <div className="input-box-container">
                       <FontAwesomeIcon
@@ -6788,33 +6813,6 @@ const handleChatHistoryClick = async (index) => {
                         style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
                       />
                     <div className="input-content">
-                      {/* {hasRegulatorInList && (
-                        <>
-                          <input
-                            type="file"
-                            id="file-input"
-                            style={{ display: "none" }}
-                            multiple
-                          />
-                          <FontAwesomeIcon
-                            icon={faPaperclip}
-                            className="attachment-icon"
-                            onClick={handleIconClick}
-                            title="Upload File"
-                          />
-                        </>
-                      )} */}
-                      {/* {(String(inputText).startsWith("/circular")) && (
-                        <div className="tag-chip">
-                          /circular
-                          <span
-                            className="remove-tag"
-                            onClick={() => setInputText(inputText.replace("/circular", "").trim())}
-                          >
-                            ×
-                          </span>
-                        </div>
-                      )} */}
                     <div className="input-wrapper">
                     <div className="spelling-suggestions">
                         {spellingSuggestions.map((s, i) => (
@@ -7015,32 +7013,7 @@ const handleChatHistoryClick = async (index) => {
                         onClose={handleClosePopup}
                         onSubmit={handleFormSubmit}
                       />
-                      <div
-                        className={`suggestions-container ${
-                          suggestionsVisible ? "visible" : ""
-                        }`}
-                      >
-                        {suggestionsVisible && (
-                          <ul className="suggestions-list">
-                            {suggestions.map((suggestion, index) => (
-                              <li
-                                key={index}
-                                className={`suggestion-item ${
-                                  index === selectedSuggestionIndex
-                                    ? "selected-suggestion"
-                                    : ""
-                                }`}
-                                onClick={() =>
-                                  handleSuggestionClick(suggestion)
-                                }
-                              >
-                                {suggestion}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
+                     
                       <button
                         id="autoclick"
                         onClick={() => handleSendMessage()}
