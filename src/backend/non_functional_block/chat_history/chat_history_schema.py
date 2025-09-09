@@ -215,7 +215,7 @@ class DislikeFeedbackRequest(BaseModel):
     feedback_category: str = Field(..., min_length=1, description="Feedback category")
     feedback_details: str = Field(..., min_length=1, description="Feedback details")
     rating: int = Field(..., ge=1, le=5, description="Rating between 1-5")
-    correct_response: Optional[str] = Field(None, description="Correct response")
+    correct_response: List[str] = Field(None, description="Correct response")
     
     # Checklist-specific fields
     section: Optional[str] = Field(None, description="Section for checklist feedback")
