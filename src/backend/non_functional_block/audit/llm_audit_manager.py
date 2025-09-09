@@ -143,7 +143,7 @@ class DZLLMAuditManager:
         filters = []
         if start_date and end_date:
             start_date = f"{start_date} 00:00:00"
-            end_date = f"{end_date} 23:59:59"
+            end_date = f"{end_date} 00:00:00"
             filters.append(f"timestamp BETWEEN '{start_date}' AND '{end_date}'")
         if username_filter:
             usernames = ", ".join(f"LOWER('{username}')" for username in username_filter)
@@ -198,7 +198,7 @@ class DZLLMAuditManager:
             filters = []
             if start_date and end_date:
                 start_date = f"{start_date} 00:00:00"
-                end_date = f"{end_date} 23:59:59"
+                end_date = f"{end_date} 00:00:00"
                 filters.append(f"timestamp BETWEEN '{start_date}' AND '{end_date}'")
             if username_filter:
                 usernames = ", ".join(f"LOWER('{username}')" for username in username_filter)
