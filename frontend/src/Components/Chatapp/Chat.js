@@ -2710,32 +2710,38 @@ const selectedCircularRef = useRef(null);
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-                  {!config.SAAS_DEPLOYMENT ? (
-                    <>
-                      <button
-                        className="action-button"
-                        onClick={handleReferencesButtonClick}
-                      >
-                        References
-                      </button>
-
-                      <button
-                        className="action-button"
-                        onClick={handleChangesButtonClick}
-                      >
-                        Changes
-                      </button>
-                    </>
-                  ) : (
+                {config.SAAS_DEPLOYMENT ? (
+                  <button
+                    className="action-button"
+                    onClick={handleChecklistButtonClick}
+                  >
+                    Checklist
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="action-button"
+                      onClick={handleReferencesButtonClick}
+                    >
+                      References
+                    </button>
+        
+                    <button
+                      className="action-button"
+                      onClick={handleChangesButtonClick}
+                    >
+                      Changes
+                    </button>
+        
                     <button
                       className="action-button"
                       onClick={handleChecklistButtonClick}
                     >
                       Checklist
                     </button>
-                  )}
-                </div>
-
+                  </>
+                )}
+              </div>
             </div>
           ),
         };
