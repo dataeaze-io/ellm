@@ -570,11 +570,11 @@ class DZCompliEazeChatBot(DzChatBot):
             regulator_list = [saas_workspace]
 
         if self.session is None or "topics" not in self.session:
-            return ["rbi"]
+            return [self.cfg["PUBLIC_REGULATORS"][0].lower()]
             
         regulator_list = self.session["topics"]
         if not regulator_list:
-            return ["rbi"]
+            return [self.cfg["PUBLIC_REGULATORS"][0].lower()]
             
         return [i.lower() for i in regulator_list]
     
@@ -903,8 +903,8 @@ class DZCompliEazeChatBot(DzChatBot):
         try:
             # Determine regulators with simplified logic
             if not hasattr(self, 'session') or self.session is None or 'topics' not in self.session or not self.session["topics"]:
-                regulator_list = ["rbi"]
-                regulator_display = "RBI"
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
+                regulator_display = self.cfg["PUBLIC_REGULATORS"][0]
             else:
                 regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
                 regulator_display = ",".join(regulator_list).replace("_", " ").upper()
@@ -1049,8 +1049,8 @@ class DZCompliEazeChatBot(DzChatBot):
         if 'is_regulator_change' in data:
             self.session["mode"] = "question"
         if regulator_list is None or len(regulator_list) == 0:
-            regulator_list = ["rbi"]
-            self.session["topics"] = ["RBI"]
+            regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
+            self.session["topics"] = [self.cfg["PUBLIC_REGULATORS"][0]]
         else:
             regulator_list = [ i.replace(" ", "_").lower() for i in regulator_list]
 

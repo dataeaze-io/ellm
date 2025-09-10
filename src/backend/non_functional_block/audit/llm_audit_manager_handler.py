@@ -283,10 +283,10 @@ class DZLLMAuditManagerHandler:
                 return False
             logger.bind(phase="application").info(f"Username: {username}")
 
-            # Get regulator from session, defaulting to 'rbi'
-            regulator = self.session.get("topics") or ["rbi"]
+            # Get regulator from session, defaulting to first regulator in PUBLIC REGULATORS list
+            regulator = self.session.get("topics") or [self.cfg["PUBLIC_REGULATORS"][0].lower()]
             if isinstance(regulator, list):
-                regulator = regulator[0].lower() if regulator else "rbi"
+                regulator = regulator[0].lower() if regulator else self.cfg["PUBLIC_REGULATORS"][0].lower()
             else:
                 regulator = regulator.lower()
 

@@ -43,17 +43,17 @@ class Circular(DZCommand):
     
     def get_regulator(self):
         if self.session is None:
-                regulator_list = ["rbi"]
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                 regulators = "', '".join(regulator_list)
         else:
             if "topics" not in self.session:
                 self.session["topics"] = None
-                regulator_list = ["rbi"]
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                 regulators = "', '".join(regulator_list)
             else:
                 regulator_list = self.session["topics"]
                 if regulator_list is None or len(regulator_list) == 0 :
-                    regulator_list = ["rbi"]
+                    regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                     regulators = "', '".join(regulator_list)
                 else:
                     if len(regulator_list) > 1:
