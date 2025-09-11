@@ -228,7 +228,7 @@ class DZDocumentBrowse:
         try:
             data = request.get_json()
             print("data", data, flush=True)
-            topics = session.get('topics') or ['rbi']
+            topics = session.get('topics') or [self.cfg["PUBLIC_REGULATORS"][0].lower()]
             topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
             if self.cfg['WORKSPACE']:

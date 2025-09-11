@@ -93,7 +93,7 @@ def embedding_handler(config: dict) -> object:
 
         return False
 
-def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]) -> object:
+def vectordb_handler(config: dict, embedding: object,regulator_list:list=[]) -> object:
     """Initialize and return a vector database handler.
 
     Args:
@@ -109,6 +109,7 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
 
     """
     try:
+        regulator_list = [config["PUBLIC_REGULATORS"][0].lower()]
         vectordb_model_name = "Dz" + str(config["VECTOR"]["VECTOR_STORE_API"])
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.vectordb"

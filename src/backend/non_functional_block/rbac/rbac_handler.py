@@ -714,9 +714,9 @@ class RBACManager:
             logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
                         
             # Get regulator from the session and validate
-            regulator = self.session.get("topics") or ["rbi"]  # Default to 'rbi'
+            regulator = self.session.get("topics") or [self.cfg["PUBLIC_REGULATORS"][0].lower()]  # Default to first regulator in PUBLIC REGULATORS list
             if isinstance(regulator, list):
-                regulator = regulator[0].lower() if regulator else "rbi"
+                regulator = regulator[0].lower() if regulator else self.cfg["PUBLIC_REGULATORS"][0].lower()
             else:
                 regulator = regulator.lower()
             
