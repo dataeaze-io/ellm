@@ -302,7 +302,7 @@
 
             {
                 "name": "app_registration_credentials",
-                "label": "App Registrations",
+                "label": "Microsoft Service Principal Credentials",
                 "elements": [
                     {
                         "name": "clientId",
@@ -347,31 +347,20 @@
                         }
                     },
                     {
-                    "name": "redirectUri",
-                    "type": "Microsoft.Common.TextBlock",
-                    "label": "Redirect URI",
-                    "options": {
-                        "text": "[concat('https://complieaze-', replace(replace(replace(replace(replace(utcNow(), ':', ''), '.', ''), 'T', ''), 'Z', ''), '-', ''), '.', steps('azureServiceConfiguration').vmSection.vmRegion, '.cloudapp.azure.com/microsoft/authorize')]"
-                    },
-                    "toolTip": "Auto-generated Redirect URI with DNS-safe hostname (no dashes in date) including timestamp and VM region.",
-                    "visible": true
-                    },
-                    {
-                    "name": "redirectUriInstructions",
-                    "type": "Microsoft.Common.Section",
-                    "label": "IMPORTANT- Redirect URI Configuration Instructions",
-                    "elements": [
-                        {
-                        "name": "redirectUriInstructionsText",
-                        "type": "Microsoft.Common.TextBlock",
-                        "options": {
-                            "text": "<b>Steps to Register Application and Configure Redirect URI:</b><ol><li>Go to <b>Microsoft Entra ID</b> in the Azure Portal.</li><li>Navigate to <a href='https://portal.azure.com/#view/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/~/RegisteredApps' target='_blank'><b>App registrations</b></a>.</li><li>Click <b>New registration</b>.</li><li>Enter the <b>Name</b> for your application.</li><li>Select the appropriate <b>Supported account types</b>.</li><li>Click <b>Register</b> to complete app registration.</li><br/><b>Now configure the Redirect URI:</b><li>Select the registered application from the list.</li><li>Go to <b>Authentication → Add a platform</b>.</li><li>Select <b>Web</b> as the platform.</li><li>Add the Redirect URI in the required format.</li><li>Click <b>Save</b>.</li></ol>"
-                        }
-                        }
-                    ],
-                    "visible": true
+                        "name": "redirectUriInstructions",
+                        "type": "Microsoft.Common.Section",
+                        "label": "IMPORTANT- Post Deployment/Installation Redirect URI Configuration Instructions",
+                        "elements": [
+                            {
+                                "name": "redirectUriInstructionsText",
+                                "type": "Microsoft.Common.TextBlock",
+                                "options": {
+                                    "text": "Your Redirect URI will follow this format:<br/><br/>https://{applications_vm_dns}/microsoft/authorize<br/><br/><b>Example:</b><br/>https://complieaze-kqhlce3a.eastus2.cloudapp.azure.com/microsoft/authorize<br/><br/>You can find the {application_dns} in the <b>VM Overview</b> section of your Azure Portal.<br/><br/><b>Steps to configure Redirect URI:</b><br/>1. Go to <b>Microsoft Entra ID</b> in the Azure Portal.<br/>2. Navigate to <b>App registrations</b> and select your registered application.<br/>3. Go to <b>Authentication → Add a platform</b>.<br/>4. Select <b>Web</b> as the platform.<br/>5. Add the Redirect URI in the format shown above.<br/>6. Click <b>Save</b>."
+                                }
+                            }
+                        ],
+                        "visible": true
                     }
-
                 ]
             }
         ],
@@ -419,9 +408,6 @@
             "clientId": "[steps('app_registration_credentials').clientId]",
             "secretKey": "[steps('app_registration_credentials').secretKey]",
             "emailId": "[steps('app_registration_credentials').emailId]",
-            "redirectUri": "[steps('app_registration_credentials').redirectUri]",
-            "dnsName": "[substring(steps('app_registration_credentials').redirectUri, 8, sub(indexOf(steps('app_registration_credentials').redirectUri, '.'), 8))]",
-
 
             "location": "[location()]",
             "resourceGroup": "[resourceGroup().name]"

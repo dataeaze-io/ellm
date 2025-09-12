@@ -6,7 +6,7 @@ from functools import wraps
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
-config_file = "/home/azureuser/config/azure_config.toml"
+config_file = "/home/azureuser/config/on_premise_config.toml"
 secret_config_file = "/home/azureuser/config/.secrets.toml"
 
 # Create Flask app

@@ -151,7 +151,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
                 
                 # Configure model kwargs based on service type and provider
                 model_kwargs = {}
-                service_type = fallback_config.get("SERVICE_PROVIDER", "openrouter")
+                service_type = fallback_config.get("SERVICE", "openrouter")
                 
                 if service_type.lower() == "openrouter":
                     provider_name = fallback_config.get("PROVIDER")
