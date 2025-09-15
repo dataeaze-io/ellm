@@ -70,7 +70,7 @@ const MultiSelectDropdown = ({ optionsList, placeholder, onSelectionChange, sele
 
   return (
     <div className="multi-select-dropdown" ref={dropdownRef}>
-      <div className="dropdown-header" onClick={toggleDropdown}>
+      <div className="multiselect-dropdown-header" onClick={toggleDropdown}>
       <div className="dropdown-chips-container">
   {selectedOptions.length ? (
     <>

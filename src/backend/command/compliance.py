@@ -35,9 +35,9 @@ class Compliance(DZCommand):
     """
 
     def get_regulator(self,session):
-        regulator = session.get("topics") or ["rbi"]  # Default to 'rbi'
+        regulator = session.get("topics") or [self.cfg["PUBLIC_REGULATORS"][0].lower()]  # Default to first regulator in PUBLIC REGULATORS list
         if isinstance(regulator, list):
-            regulator = regulator[0].lower() if regulator else "rbi"
+            regulator = regulator[0].lower() if regulator else self.cfg["PUBLIC_REGULATORS"][0].lower()
         else:
             regulator = regulator.lower()
         limit_allowed,jsonfied_response = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
@@ -45,17 +45,17 @@ class Compliance(DZCommand):
                     return jsonfied_response
 
         if session is None:
-            regulator_list = ["rbi"]
+            regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
             regulators = "', '".join(regulator_list)
         else:
             if "topics" not in session:
                 session["topics"] = None
-                regulator_list = ["rbi"]
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                 regulators = "', '".join(regulator_list)
             else:
                 regulator_list = session["topics"]
                 if regulator_list is None or len(regulator_list) == 0 :
-                    regulator_list = ["rbi"]
+                    regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                     regulators = "', '".join(regulator_list)
                 else:
                     if len(regulator_list) > 1:
@@ -175,7 +175,10 @@ class Compliance(DZCommand):
         except Exception as e:
             logger.error(f"Error in Compliance: {e}", exc_info=True)
             try:
-                public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+                cfg = kwargs["cfg"]
+                session = kwargs["session"]
+                regulators = get_regulators(session,cfg)
+                public_regulators = cfg.get("PUBLIC_REGULATORS")
                 if any(r.lower() in public_regulators for r in regulators):
                     return handle_textdb_failure(kwargs)
             except KeyError as k:

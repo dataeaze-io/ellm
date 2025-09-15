@@ -43,17 +43,17 @@ class Circular(DZCommand):
     
     def get_regulator(self):
         if self.session is None:
-                regulator_list = ["rbi"]
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                 regulators = "', '".join(regulator_list)
         else:
             if "topics" not in self.session:
                 self.session["topics"] = None
-                regulator_list = ["rbi"]
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                 regulators = "', '".join(regulator_list)
             else:
                 regulator_list = self.session["topics"]
                 if regulator_list is None or len(regulator_list) == 0 :
-                    regulator_list = ["rbi"]
+                    regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
                     regulators = "', '".join(regulator_list)
                 else:
                     if len(regulator_list) > 1:
@@ -144,7 +144,10 @@ class Circular(DZCommand):
         except Exception as e:
             logger.error(f"[Circular] Error occurred: {e}", exc_info=True)
             try:
-                public_regulators = self.cfg.get("PUBLIC_REGULATORS", [])
+                session = kwargs["session"]
+                cfg = kwargs["cfg"]
+                regulators = get_regulators(session,cfg)
+                public_regulators = cfg.get("PUBLIC_REGULATORS", [])
                 if public_regulators and any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators):
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:

@@ -35,9 +35,14 @@
                 "description": "Specifies the size of the OS disk in GB."
             }
         },
+        "redirectUri": {
+            "type": "string",
+            "metadata": {
+                "description": "Redirect Uri of the application for the VM"
+            }
+        },
         "dnsName": {
             "type": "string",
-            "defaultValue": "[toLower(concat('complieaze-', substring(uniqueString(newGuid(), 'complieazedns'), 0, 8)))]",
             "metadata": {
                 "description": "Randomly generated DNS name for the public IP with 'complieaze-' prefix (new every deployment)."
             }
@@ -789,7 +794,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36} {37} {38} {39} {40} {41}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36} {37} {38} {39} {40} {41} {42}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -831,7 +836,8 @@
                     if(parameters('checklistCreationToggle'), parameters('defaultModelModelProvider'), parameters('checklistCreationModelProvider')),
                     if(parameters('referenceChangesToggle'), parameters('defaultModelModelProvider'), parameters('referenceChangesModelProvider')),
                     if(parameters('compareDocumentToggle'), parameters('defaultModelModelProvider'), parameters('compareDocumentModelProvider')),
-                    if(parameters('questionAnsweringToggle'), parameters('defaultModelModelProvider'), parameters('questionAnsweringModelProvider'))
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelModelProvider'), parameters('questionAnsweringModelProvider')),
+                    parameters('redirectUri')
                     )]"
                 }
             }

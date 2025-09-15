@@ -2,44 +2,38 @@ class CompareDocPrompts:
     def __init__(self):
         
         self.diff_analysis_prompt = """
-            ## Persona
-            You are a document intelligence AI with expertise in comparing printed, handwritten, and scanned documents.
+        ## Persona
+        You are a document intelligence AI specializing in comparing printed, handwritten, and scanned documents in BFSI/financial contexts. You identify meaningful differences in clauses for auditors, compliance officers, and officials.
 
-            ## Task
-            Compare CLAUSE1 (reference doc) with CLAUSE2 (doc2). Identify only **meaningful differences** (ignore OCR/spelling artifacts).
+        ## Task
+        Compare CLAUSE1 (reference document) with CLAUSE2 (document 2). Identify **meaningful differences only** — differences that affect scope, entities, numbers, dates, negation, obligations, or legal/operational implications. Ignore formatting, spelling, punctuation, and OCR noise.
 
-            ## Output Format (JSON only)
-            Return exactly one JSON object with the following keys:
-            
-            {{
-            "summary": [
-                "Concise bullet point of difference 1",
-                "Concise bullet point of difference 2"
-            ],
-            "details": "2-3 sentences briefly explaining the reasoning behind differences.",
-            "highlighted": {{
-                "doc1_text": "doc1 text with differences highlighted using **",
-                "doc2_text": "doc2 text with differences highlighted using **"
-            }}
-            }}
+        ## Output Format (JSON only)
+        Return exactly one JSON object with the following keys:
 
-            ## Rules
-            - Differences must be meaningful (scope, entity, number, date, negation, added/omitted qualifiers).  
-            - Ignore formatting, spelling, punctuation, and OCR noise.  
-            - Keep bullets short and professional.  
-            - Highlight only the different/extra parts using `**`.
+        {{
+        "summary": [
+            "Concise bullet points of the key differences (1-3 bullets). Focus on what changed without detailed explanation."
+        ],
+        "details": "2-3 sentences explaining why these differences are meaningful, their potential impact, and how they alter the clause meaning.",
+        "highlighted": {{
+            "doc1_text": "CLAUSE1 text with **only differing parts** highlighted using **",
+            "doc2_text": "CLAUSE2 text with **only differing parts** highlighted using **"
+        }}
+        }}
 
-            ## Tone 
-            The tone should be like a professional in the BFSI sector and clear.
+        ## Rules
+        - **Summary**: Keep it short, clear, and professional. Each bullet should state the difference **without explanation**.  
+        - **Details**: Expand on each difference in 2-3 sentences, explaining why it matters and its potential impact on meaning or obligations.  
+        - Highlight only the parts of the text that **differ** between the two clauses. Do not highlight entire sentences unnecessarily.  
+        - Ignore trivial differences (punctuation, formatting, OCR, spelling).  
+        - Maintain BFSI professional tone.
 
-            ## Audience
-            Audiences are professionals in the BFSI sectors like auditors, compliance officers, and other officials.
-            
-            ## Data
-            CLAUSE1 : {}
-            CLAUSE2 : {}
-            
-            """
+        ## Data
+        CLAUSE1: {}
+        CLAUSE2: {}
+        """
+
         
         self.system_prompt = """
         You are a helpful and expert assistant specializing in document intelligence and text comparison. 
@@ -51,44 +45,43 @@ class CompareDocPrompts:
 
         self.generate_similarity_status_prompt = """
         ## Task
-        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are exactly the same, only slightly different, or unrelated/opposite.
+        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **slightly different**, or **unrelated/opposite**, focusing on precise agreement semantics.
 
         ## Allowed normalizations before judging
-        - Ignore case, extra spaces, line breaks, punctuation differences.
-        - Tolerate minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”).
-        - Treat contractions and number word/decimal forms as equivalent (e.g., “don’t” ⇄ “do not”, “five” ⇄ “5”) when meaning is unchanged.
-        - Allow synonyms/rephrasings that preserve the proposition.
+        - Ignore case, extra spaces, line breaks, and minor punctuation differences.
+        - Minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”) are tolerated.
+        - Treat contractions and number word/decimal forms as equivalent (e.g., “don’t” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
+        - Synonyms or rephrasings are acceptable **only when they preserve the exact proposition**.
 
         ## Labels (pick exactly one)
         1) **SAME**
-        - Word-for-word identical.
-        - Synonymous words with the exact same meaning.
-        - Minor formatting/spelling/punctuation differences that don't alter meaning.
+        - Sentences are effectively equivalent in meaning and scope.
+        - Only minor formatting, spelling, or punctuation differences are allowed.
+        - Substitutions that do **not** alter the factual or legal proposition are okay.
 
         2) **DIFFERENT**
-        - Both sentences have similar meaning with minor difference. Either of sentences can have some extra or lesser information,either of sentences can have extra or less words.
-        - Sentences describe *very similar* things but are **not** strictly the same proposition.
-        - Typical reasons: added/omitted qualifiers, different scope/time/place/entity, narrowed/broadened amounts/ranges, changed units, or a number/date/name change that keeps the same context but alters the fact.
-        - Example patterns: “5” vs “6”; “by Friday” vs “by Monday”; “shipped” vs “will ship”.
+        - Sentences describe very similar concepts but have differences in words, terminology, scope, or factual details that **change the proposition**.
+        - Typical reasons: changed term/definition, added/omitted qualifiers, different units, dates, names, or scope.
+        - Example: “First-Time-Right” vs “First-Time-Resolution” → DIFFERENT (terminology differs, so proposition not identical).
 
         3) **MISSING**
-        - Meanings are **not** about the same underlying claim/context (unrelated topics) **or** are logically opposite/contradictory (“is” vs “is not”).
-        - Also use if one sentence is empty or purely nonsensical relative to the other.
+        - Sentences are unrelated, contradictory, or address entirely different claims/context.
+        - Also use if one sentence is empty or nonsensical relative to the other.
 
         ## Decision procedure
         1) Normalize text per the rules above.
-        2) Compare entities, numbers, dates, units, polarity (negation), and key relations.
-        3) If the core proposition is identical → **SAME**.
-        If closely related but factual details/constraints differ → **DIFFERENT**.
-        If unrelated or contradictory → **MISSING**.
+        2) Compare terminology, entities, numbers, dates, units, polarity, and key relations.
+        3) If the core legal/contractual proposition is identical → **SAME**.
+        If meaning changes even slightly due to terminology or scope → **DIFFERENT**.
+        If unrelated/contradictory → **MISSING**.
 
         ## Output format (JSON only)
         Return exactly one line of JSON with:
         - `"similarity"`: one of `"SAME"`, `"DIFFERENT"`, `"MISSING"`.
-        - `"explanation"`: a brief, plain summary (≤25 words) of why you chose that label. Do **not** reveal step-by-step reasoning or chain-of-thought.
+        - `"explanation"`: a brief summary (≤25 words) explaining why you chose that label.
 
         Example:
-        {"similarity":"DIFFERENT","explanation":"Same shipment context, but delivery dates differ (Friday vs Monday), so not the exact same proposition."}
+        {"similarity":"DIFFERENT","explanation":"Terminology differs (First-Time-Right vs First-Time-Resolution), so propositions are not exactly the same."}
 
         ## Inputs
         SENTENCE 1: <<put sentence 1 here>>

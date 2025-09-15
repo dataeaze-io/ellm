@@ -13,7 +13,7 @@ def get_regulators(session, cfg=None):
     """
     try:
         # Default regulator if none specified
-        default_regulator = ["rbi"]
+        default_regulator = [cfg["PUBLIC_REGULATORS"][0].lower()]
         
         # Get regulator list from session, or use default
         regulator_list = None
