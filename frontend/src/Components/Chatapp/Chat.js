@@ -2703,7 +2703,14 @@ const selectedCircularRef = useRef(null);
               {circularMetadata["summary"] && (
                 <>
                   <div className="metadata-part">
-                    Summary: {circularMetadata["summary"]}
+                    <strong>Summary:</strong>
+                    <ul className="summary-list">
+                      {circularMetadata["summary"].map((item, index) => (
+                        <li key={index} className="summary-item">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                   <br />
                 </>

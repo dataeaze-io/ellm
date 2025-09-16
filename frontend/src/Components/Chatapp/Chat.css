@@ -3662,3 +3662,14 @@ input:focus:invalid, textarea:focus:invalid {
 .icon-button-stream:not(.liked):hover {
   color: #666;
 }
+
+
+.summary-list {
+  list-style-type: disc;
+  padding-left: 20px;
+  margin-top: 8px;
+}
+
+.summary-item {
+  margin-bottom: 4px;
+}
