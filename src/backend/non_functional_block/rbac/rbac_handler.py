@@ -185,7 +185,8 @@ class RBACManager:
         params = {"username": username}
         super_admin_result = self.user_db.execute_query(super_admin_check_query, params)
         logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
-        if super_admin_result and super_admin_result[0][0] > 0:
+
+        if super_admin_result and len(super_admin_result) > 0 and super_admin_result[0][0] > 0:
             return {"message": "User already has full access."}
 
         # Convert role and regulator to the correct SQL array format
@@ -195,9 +196,8 @@ class RBACManager:
         # Check if user already exists with this role
         check_params = {"username": username, "role_str": role_str}
         result = self.user_db.execute_query(check_add_acl, check_params)
-        
-        if len(result) > 0:
-            # Update existing user
+
+        if result and len(result) > 0:
             update_params = {
                 "username": username,
                 "role_str": role_str,
@@ -553,21 +553,26 @@ class RBACManager:
         params = {"username": username}
         result = self.user_db.execute_query(super_admin_check_query, params)
         logger.bind(phase="application").info("result...", result)
-        
-        if result and result[0][0] > 0:  # Assuming result contains the count
+
+        # Handle empty result safely
+        if result and result[0][0] > 0:
             logger.bind(phase="application").info("User is already a Super Admin")
             return {"message": f"User '{username}' is already a Super Admin."}
 
         # Get user's LOB
         lob_params = {"username": username}
         lob_result = self.user_db.execute_query(lob_query, lob_params)        
-        
+
+        lob_value = lob_result[0][0] if lob_result and len(lob_result[0]) > 0 else None
+
         # Add the user as a Super Admin
         role = "Super Admin"
         regulator = "Full Access"
-        add_result = self.add_acl_rule(username, role, regulator, lob_result[0][0])
-        
-        return {"message": f"User '{username}' has been successfully added as a Super Admin.", "result": add_result}
+        add_result = self.add_acl_rule(username, role, regulator, lob_value)
+        return {
+            "message": f"User '{username}' has been successfully added as a Super Admin.", 
+            "result": add_result
+        }
     
     def edit_super_admin(self: "RBACManager", user_id: int, username: str) -> dict:
         """

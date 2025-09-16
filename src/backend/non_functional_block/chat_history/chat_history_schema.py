@@ -142,7 +142,8 @@ ChatAPIResponse = Union[
     DzTableUiComponent,
     DzAuditorUiComponent,
     str,
-    Dict[str, Any]
+    Dict[str, Any],
+    int
 ]
 
 class MultipleUIComponentResponse(BaseModel):
