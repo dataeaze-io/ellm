@@ -51,15 +51,21 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.summary_prompt = PromptTemplate(
                 input_variables=["context", "schema"],
                 template="""
-                Please generate a short consise summary of the given text in one paragraph and respond in the following json format. Wrap the JSON response in ```
-                
-                generate JSON as provided below JSON Schema of standard (draft 2020-12)
-                Schema:
+                You are assisting an internal auditor reviewing a new regulatory document for a compliance audit.
+                Generate a concise summary of the key compliance aspects in clear bullet points only.
+                Each bullet should highlight obligations, controls, reporting duties, timelines, or risks relevant for audit.
+                Do not add headings or sub-keys — only return a single flat list of bullet points.
+
+                Respond strictly in the following JSON format. Wrap the JSON response in triple backticks.
+
+                JSON Schema of standard (draft 2020-12):
                 {schema}
 
                 Text:
                 {context}
-                """)
+                """
+            )
+
 
         self.create_checklist_prompt_regllm = PromptTemplate(
             input_variables=["context"],
