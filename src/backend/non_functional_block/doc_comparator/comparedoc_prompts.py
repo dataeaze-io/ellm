@@ -153,43 +153,76 @@ class CompareDocPrompts:
         """
     
         self.extract_headings_from_image_prompt = """
-                "Extract only the headers along with bullet points number if present from the text in this image. "
-                "Do not extract subheadings."
-                "Do NOT include explanations, descriptions, or any other text. "
-                "Each header should be returned as plain text in a JSON array. "
-                "If no headers are detected, return an empty array []."
-        """
-        
+            You are a document intelligence AI that extracts top-level headings from an image of a document.
+
+            ## Instructions
+            - Extract only **main headings** (with bullet/number prefix if present).
+            - Do **not** extract subheadings, body text, or explanations.
+            - Do **not** add descriptions or extra text.
+
+            ## Output Format
+            Return a **strict JSON array of strings**.
+            Examples:
+            ["1. Introduction", "2. Terms and Conditions", "3. Liabilities"]
+
+            If no headings are detected, return [].
+            Do not include any text outside the JSON array.
+            """   
+
         self.extract_table_content_difference_for_single_table_system_prompt = """
-        You are a document intelligence AI with expertise in analyzing and comparing printed, handwritten, and scanned documents.        
+        You are a document intelligence AI specializing in analyzing and comparing table content.
+        Your task is to compare two tables and return a JSON response that strictly follows the provided schema.
+
+        CRITICAL INSTRUCTIONS:
+        - You MUST respond with valid JSON only
+        - Do not include any explanatory text before or after the JSON
+        - Do not wrap the JSON in markdown code blocks
+        - Ensure all required fields are present: status, summary, details, highlighted
         """
-        
+
         self.extract_table_content_difference_for_single_table_user_prompt = """
-        ## Goal/Instruction
-        
-        You are given two tables represented as arrays of content. Your task is to compare these two tables (table1 and table2) and extract the following details:
-        
-        Status:
-        Determine the relationship between the two tables and return one of the following statuses:
-        
-            "SAME" → The tables are completely identical in structure and values.
-            "DIFFERENT" → The tables share some common elements but also have differences.
-            "MISSING" → The tables have no common structure, column names, or values.
-        
-        Difference Summary:
-            Provide a bullet-pointed summary of differences.
-            Highlight variations in columns, missing or extra rows, different data values, or structural format changes.
-            Ensure the differences are concise and informative.
-        
-        ## Input
-        
-        table1 = {}
-        table2 = {}
-        
-        ## Output Format
-        The output should be a JSON containing:
-            - The status ("SAME", "DIFFERENT", or "MISSING")
-            - A list of bullet-pointed differences
-            - You must not generate any additional text except json
-        
+        Compare two tables extracted from document images and analyze their differences with focus on meaningful changes that could impact interpretation or usage.
+
+        JSON Schema:
+        {schema}
+
+        ## Analysis Task
+        Compare these tables focusing on meaningful differences that could impact interpretation:
+
+        Table 1:
+        {table1}
+
+        Table 2:
+        {table2}
+
+        ## Output Requirements
+        Return a JSON object with exactly these fields:
+
+        1. **status**: Must be one of "SAME", "DIFFERENT", or "MISSING"
+        - "SAME": Tables are identical in structure and content
+        - "DIFFERENT": Tables have some similarities but also differences
+        - "MISSING": Tables have no common structure or significant overlap
+
+        2. **summary**: Array of strings (max 3 items), each under 15 words describing key differences
+
+        3. **details**: String with 2-3 sentences explaining the business impact of differences
+
+        4. **highlighted**: Object with "content" field showing differences marked with **text**
+
+        ## Output Format (JSON only)
+        Return exactly one JSON object with the following keys:
+
+        {{
+        "status": "SAME" | "DIFFERENT" | "MISSING",
+        "summary": [
+            "Concise bullet points of the key differences (1-3 bullets). Focus on what changed without detailed explanation."
+        ],
+        "details": "2-3 sentences explaining why these differences are meaningful, their potential impact, and how they alter the clause meaning.",
+        "highlighted": {{
+            "doc1_text": "TABLE 1 TEXT with **only differing parts** highlighted using **",
+            "doc2_text": "TABLE 2 TEXT with **only differing parts** highlighted using **"
+        }}
+        }}
+
+        Now analyze the provided tables and respond with valid JSON only.
         """
