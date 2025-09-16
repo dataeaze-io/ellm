@@ -88,10 +88,10 @@ class HeaderSection(BaseModel):
     )
     
 class SummaryResponse(BaseModel):
-    summary: str = Field(
+    summary: List[str] = Field(
         ...,
         title="Summary",
-        description="A concise summary of the text, in one paragraph."
+        description="A concise bullet-point summary of the text for compliance audit purposes."
     )
     
 
