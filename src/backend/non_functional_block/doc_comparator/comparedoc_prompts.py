@@ -45,35 +45,34 @@ class CompareDocPrompts:
 
         self.generate_similarity_status_prompt = """
         ## Task
-        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **slightly different**, or **unrelated/opposite**, focusing on precise agreement semantics.
+        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **different**, or **unrelated/opposite**, focusing on precise agreement/legal semantics.
 
         ## Allowed normalizations before judging
-        - Ignore case, extra spaces, line breaks, and minor punctuation differences.
+        - Ignore case, extra spaces, line breaks, and punctuation-only differences..
         - Minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”) are tolerated.
-        - Treat contractions and number word/decimal forms as equivalent (e.g., “don’t” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
-        - Synonyms or rephrasings are acceptable **only when they preserve the exact proposition**.
+        - Contractions and number word/decimal forms as equivalent (e.g., “don't” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
+        - No other synonym/rephrasing normalizations are allowed.
 
         ## Labels (pick exactly one)
         1) **SAME**
-        - Sentences are effectively equivalent in meaning and scope.
-        - Only minor formatting, spelling, or punctuation differences are allowed.
-        - Substitutions that do **not** alter the factual or legal proposition are okay.
+        - Sentences are word-for-word identical after normalization.
+        - Only formatting, spelling, or punctuation differences are allowed.
+        - If even one substantive term is different, do not use SAME.
 
         2) **DIFFERENT**
         - Sentences describe very similar concepts but have differences in words, terminology, scope, or factual details that **change the proposition**.
         - Typical reasons: changed term/definition, added/omitted qualifiers, different units, dates, names, or scope.
-        - Example: “First-Time-Right” vs “First-Time-Resolution” → DIFFERENT (terminology differs, so proposition not identical).
 
         3) **MISSING**
         - Sentences are unrelated, contradictory, or address entirely different claims/context.
         - Also use if one sentence is empty or nonsensical relative to the other.
 
         ## Decision procedure
-        1) Normalize text per the rules above.
-        2) Compare terminology, entities, numbers, dates, units, polarity, and key relations.
-        3) If the core legal/contractual proposition is identical → **SAME**.
-        If meaning changes even slightly due to terminology or scope → **DIFFERENT**.
-        If unrelated/contradictory → **MISSING**.
+        1) Normalize text per the allowed rules above.
+        2) If the wording is identical (aside from allowed normalizations) → **SAME**.
+        3) If any word/term/phrase differs → **DIFFERENT**.
+        4) If content is unrelated or contradictory → **MISSING**.
+
 
         ## Output format (JSON only)
         Return exactly one line of JSON with:
