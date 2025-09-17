@@ -13,6 +13,7 @@ import string
 import math
 from src.backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
 from src.backend.utils.tracer import trace
+from src.backend.non_functional_block.doc_comparator.doc_comparison_schema import TableComparisonResponse
 
 class TableExtract:
     def __init__(self,cfg,generator):
@@ -177,34 +178,115 @@ class TableExtract:
             tuple: Status and differences
         """
         try:
-            # Create the prompt using the existing prompt doc1
-            user_prompt = self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
-                str(json_extracted_tables1), str(json_extracted_tables2)
-            )
+            schema = json.dumps(TableComparisonResponse.model_json_schema(), indent=2)
+            
+            # Validate input data
+            if not json_extracted_tables1 or not json_extracted_tables2:
+                print("Warning: One or both tables are empty", flush=True)
+                return "MISSING", ["Table structure completely different or missing"]
+            
+            # Create the messages for the API call using your existing prompt
+            messages = [
+                {
+                    "role": "system", 
+                    "content": self.prompt.extract_table_content_difference_for_single_table_system_prompt
+                },
+                {
+                    "role": "user", 
+                    "content": self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
+                        schema=schema,
+                        table1=str(json_extracted_tables1),
+                        table2=str(json_extracted_tables2)
+                    )
+                }
+            ]
+            
             
             # Use the generator to get the response
             response_content = self.generator.generate_response(
-                input_text=user_prompt,
-                feature="COMPARE_DOCUMENT"  # You can adjust this feature name as needed
+                messages,
+                feature="COMPARE_DOCUMENT"
             )
+                        
+            if not response_content or not response_content.strip():
+                print("Error: Empty response from AI model", flush=True)
+                return "Error", ["Empty response from AI model"]
             
-            # Process the response
-            result = response_content.strip().replace("json", "").strip()
-            result = result.strip().replace("```", "")
+            # Clean and parse the response
+            cleaned_json = self._clean_json_response(response_content)
             
-            response_json = json.loads(result)
-            status = response_json.get("status", "Unknown")
-            difference = response_json.get("differences", [])
+            if not cleaned_json:
+                print("Error: Could not extract valid JSON from response", flush=True)
+                return "Error", ["Invalid JSON response format"]
             
-            return status, difference
+            # Parse JSON
+            try:
+                response_json = json.loads(cleaned_json)
+            except json.JSONDecodeError as e:
+                print(f"JSON parsing error: {e}", flush=True)
+                return "Error", [f"JSON parsing failed: {str(e)}"]
             
-        except json.JSONDecodeError as e:
-            print(f"Error parsing JSON response: {e}", flush=True)
-            return "Error", [f"Failed to parse response: {str(e)}"]
+            # Extract basic fields
+            status = response_json.get('status', 'Error')
+            summary = response_json.get('summary', [])
+            details = response_json.get('details', '')
+            highlighted = response_json.get('highlighted', {})
+            
+            # Ensure summary is a list
+            if not isinstance(summary, list):
+                summary = [str(summary)] if summary else []
+            
+            # Post-processing: Handle SAME status with empty summary
+            if status == "SAME" and (not summary or len(summary) == 0):
+                summary = ["No differences between doc1 table and doc2 table."]
+                print("Added default summary for SAME status", flush=True)
+            
+            # Create the structured response format
+            structured_response = {
+                "summary": summary,
+                "details": details,
+                "highlighted": highlighted
+            }
+            
+            print(f"Successfully processed response: status={status}, summary={summary}", flush=True)
+            return status, structured_response
+            
         except Exception as e:
-            print(f"Error in table comparison: {e}", flush=True)
-            return "Error", [f"Comparison failed: {str(e)}"]
-    
+            print(f"Unexpected error in table comparison: {e}", flush=True)
+            import traceback
+            traceback.print_exc()
+            return "Error", {"summary": [f"Comparison failed: {str(e)}"], "details": "An error occurred during table comparison.", "highlighted": {"content": ""}}
+
+    def _clean_json_response(self, response_content):
+        """Clean the response to extract valid JSON."""
+        try:
+            result = response_content.strip()
+            
+            # Remove common markdown patterns
+            patterns_to_remove = [
+                ("```json", "```"),
+                ("```JSON", "```"),
+                ("```", "```"),
+                ("json", ""),
+                ("JSON", "")
+            ]
+            
+            for start, end in patterns_to_remove:
+                if result.startswith(start) and result.endswith(end):
+                    result = result[len(start):-len(end) if end else None].strip()
+                    break
+            
+            # Find JSON object boundaries
+            first_brace = result.find('{')
+            last_brace = result.rfind('}')
+            
+            if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+                result = result[first_brace:last_brace + 1]
+            
+            return result
+        except Exception as e:
+            print(f"Error cleaning JSON response: {e}", flush=True)
+            return None
     
     def generate_random_string(self,length=6):
         # Create a pool of uppercase, lowercase letters and digits.
@@ -448,27 +530,41 @@ class TableExtract:
                     if table_pair[1] == "Missing":
                         print("DEBUG: Missing")
                         status = "Missing"
-                        difference = "100"
+                        structured_difference = {
+                        "summary": ["Table missing in document 2"],
+                        "details": "This table appears only in document 1 and is completely missing from document 2.",
+                        "highlighted": {"content": ""}
+                    }
                         TABLE_LEVEL_STATUS.append(status)
-                        TABLE_LEVEL_DIFFERENCE.append(difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
+                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
                     elif table_pair[0] == "New":
                         print("Status: New")
                         status = "New"
-                        difference = "100"
-                        TABLE_LEVEL_DIFFERENCE.append(difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
-                    else:
-                        status, difference = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
+                        structured_difference = {
+                        "summary": ["New table found in document 2"],
+                        "details": "This table appears only in document 2 and is new compared to document 1.",
+                        "highlighted": {"content": ""}
+                        }
                         TABLE_LEVEL_STATUS.append(status)
-                        TABLE_LEVEL_DIFFERENCE.append(difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
+                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
+                    else:
+                        status, structured_difference = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
+                        TABLE_LEVEL_STATUS.append(status)
+                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
                 except Exception as e:
                     print(f"Error comparing tables {idx}: {e}", flush=True)
-                    # Add a placeholder for failed comparisons
+                    # UPDATED: Add structured error response
+                    error_structured_response = {
+                        "summary": [f"Error comparing tables: {str(e)}"],
+                        "details": "An error occurred during the table comparison process.",
+                        "highlighted": {"content": ""}
+                    }
                     TABLE_LEVEL_STATUS.append("Error")
-                    TABLE_LEVEL_DIFFERENCE.append([f"Error comparing tables: {str(e)}"])
-                    FINAL_TABLE_COMPARE_ARRAY.append((idx, img, "Error", [f"Error comparing tables: {str(e)}"], bbox_pair, page_pair))
+                    TABLE_LEVEL_DIFFERENCE.append(error_structured_response)
+                    FINAL_TABLE_COMPARE_ARRAY.append((idx, img, "Error", error_structured_response, bbox_pair, page_pair))
 
             return FINAL_TABLE_COMPARE_ARRAY
             

@@ -500,23 +500,18 @@ class PDFClauseExtractor(ClauseExtractor):
             return 0
     
     def _clean_and_validate_json_response(self, response):
-        """Clean and validate JSON response from GPT-4o.
-        
-        Args:
-            response (str): Raw response string from the API
-            
-        Returns:
-            list: List of cleaned headings, or empty list if parsing fails
-        """
-        if response is None:
+        """Clean and validate JSON response from GPT-4o."""
+        if not response:
+            print("Warning: Empty response from model")
             return []
-        
-        # Clean the response by removing common markdown formatting
-        cleaned_response = (response.strip()
-                        .strip("```json")
-                        .strip("```")
-                        .strip())
-        
+
+
+        # Clean response: remove code fences if present
+        cleaned_response = response.strip()
+        if cleaned_response.startswith("```"):
+            cleaned_response = cleaned_response.strip("`")
+            cleaned_response = cleaned_response.replace("json", "", 1).strip()
+
         try:
             data = json.loads(cleaned_response)
             
@@ -524,14 +519,12 @@ class PDFClauseExtractor(ClauseExtractor):
             if not isinstance(data, list):
                 print(f"Warning: Expected list but got {type(data).__name__}")
                 return []
-            
-            # Extract and clean headings
+
             headings = []
             for item in data:
                 if isinstance(item, str) and item.strip():
                     headings.append(item.strip())
                 elif isinstance(item, dict) and 'heading' in item:
-                    # Handle case where response is list of objects with heading field
                     heading = item['heading']
                     if isinstance(heading, str) and heading.strip():
                         headings.append(heading.strip())
@@ -539,7 +532,7 @@ class PDFClauseExtractor(ClauseExtractor):
             return headings
             
         except json.JSONDecodeError as e:
-            print(f"JSON decode error: {e}")
+            print(f"JSON decode error: {e}\nCleaned response was: {repr(cleaned_response)}")
             return []
         except Exception as e:
             print(f"Unexpected error processing JSON response: {e}")

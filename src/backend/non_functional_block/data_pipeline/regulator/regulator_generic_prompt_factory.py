@@ -49,17 +49,33 @@ class RegulatorPromptFactory(DzPromptFactory):
                 {context}""")
         
         self.summary_prompt = PromptTemplate(
-                input_variables=["context", "schema"],
-                template="""
-                Please generate a short consise summary of the given text in one paragraph and respond in the following json format. Wrap the JSON response in ```
-                
-                generate JSON as provided below JSON Schema of standard (draft 2020-12)
-                Schema:
-                {schema}
+            input_variables=["context", "schema"],
+            template= """
+            You are assisting an internal auditor reviewing a regulatory/compliance document.
 
-                Text:
-                {context}
-                """)
+            Task: Create a **concise compliance summary** of the document.
+
+            **Output requirements:**
+            - Use **no more than 6 bullet points**.
+            - Each bullet must highlight a material compliance obligation, control, reporting duty, timeline, or risk.
+            - Combine or generalize overlapping points to avoid repetition.
+            - Exclude low-level instructions unless they significantly affect compliance or audit risk.
+            - Focus on what the auditor must check, validate, or monitor.
+
+            **Formatting:**
+            - Output must be a valid JSON object wrapped in triple backticks.
+            - Do not include the schema definition itself.
+            - Ensure the output matches the schema exactly.
+            - If no relevant compliance content is found, return an empty schema-valid JSON.
+
+            ### SCHEMA:
+            {schema}
+
+            ### Document Text:
+            {context}
+            """
+        )
+
 
         self.create_checklist_prompt_regllm = PromptTemplate(
             input_variables=["context"],
@@ -396,29 +412,35 @@ class RegulatorPromptFactory(DzPromptFactory):
                 )
         
         self.join_summary_prompt = PromptTemplate(
-            input_variables=["context", "schema"],
-            template= """
-                I am providing you summaries created from different parts of the same document.
-                Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
-                Wrap the JSON response in ```
-                
-                The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                
-                ### OUTPUT FORMAT
-                - The output Checklist should be in the JSON format
-                    
-                ### IMPORTANT JSON FORMATTING INSTRUCTIONS
-                1. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft).
-                2. Do not return the schema definition itself as the output. If no relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
-                3. Always check and follow the JSON SCHEMA before generating the output — ensure the data types of each key match the JSON SCHEMA definition exactly.
-                
-                ### SCHEMA:
-                {schema}
+        input_variables=["context", "schema"],
+        template= """
+        You are provided with summaries from different sections of the same regulatory/compliance document.
 
-                ### Summaries:
-                {context}
-                """
-        )
+        Task: Generate a **single, consolidated summary** that captures only the most important and unique compliance obligations.  
+
+        **Output requirements:**
+        - Use **no more than 7 bullet points**.
+        - Focus strictly on obligations, controls, reporting duties, timelines, evaluation criteria, and risks.
+        - Merge overlapping points, remove redundancies, and generalize minor variations.
+        - Exclude trivial procedural details or numbers unless essential for compliance interpretation.
+        - Emphasize what auditors must verify, track, or ensure compliance with.
+
+        **Formatting:**
+        - Output must be a valid JSON object wrapped in triple backticks.
+        - Do not return the schema definition itself.
+        - Ensure all keys and values match the provided schema.
+        - If no compliance-relevant aspects exist, return an empty but schema-valid JSON.
+        
+
+        ### SCHEMA:
+        {schema}
+
+        ### Input Summaries:
+        {context}
+        """
+    )
+
+
         
         self.create_checklist_prompt_version2 = PromptTemplate(
                     input_variables=["context", "schema"],
