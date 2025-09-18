@@ -1,6 +1,6 @@
 import logging
 
-def get_regulators(session, cfg=None):
+def get_regulators(session, cfg):
     """
     Extract regulator information from the session object.
     If no regulators are specified, defaults to 'rbi'.
