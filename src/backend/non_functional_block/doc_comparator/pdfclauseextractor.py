@@ -583,10 +583,12 @@ class PDFClauseExtractor(ClauseExtractor):
         print(f"Downloaded file to: {temp_file.name}", flush=True)
         return temp_file.name
     
-    def convert_pdf_to_images(self,pdf_path, output_folder="temp_images"):
+    def convert_pdf_to_images(self,pdf_path, output_folder=None):
         """Convert PDF pages to images using PyMuPDF (fitz)."""
-        if not os.path.exists(output_folder):
-            os.makedirs(output_folder)
+        if output_folder is None:
+            output_folder = self.temp_image_dir
+            
+        os.makedirs(output_folder, exist_ok=True)
 
         doc = fitz.open(pdf_path)
         # doc = pymupdf.open(pdf_path)

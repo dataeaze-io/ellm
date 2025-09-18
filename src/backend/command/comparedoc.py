@@ -210,15 +210,20 @@ class Comparedoc(DZCommand):
         Raises:
             RuntimeError: If clause extraction fails.
         """
+        task_tmp_dir = os.path.join(result_dir, f"tmp_{self.task_id}")
+        os.makedirs(task_tmp_dir, exist_ok=True)
         file = self.get_existing_binary(doc_id, text_db)
         handler = clause_extractor_handler(file, self.generator, result_dir,cfg)
         extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions = handler.extract_clauses()
         doc_result_dict = doc_analyze_read_result
-        doc_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
+        # Store JSON in task_tmp_dir
+        doc_json_file_path = os.path.join(
+            task_tmp_dir, f"ocr_extraction_clauses_{self.generate_random_string()}.json"
+        )
         with open(doc_json_file_path, 'w') as json_file:
             json.dump(doc_result_dict, json_file)
         
-        return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path
+        return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path,task_tmp_dir
     
     @trace    
     def get_matching_clause(self: "Comparedoc",doc1_data,doc2_data):
@@ -398,6 +403,7 @@ class Comparedoc(DZCommand):
         """
         Process the comparison of two documents in the background.
         """
+        task_tmp_dir = None
         try:
             subscription_handler = self._get_subscription_handler()
             self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
@@ -406,8 +412,8 @@ class Comparedoc(DZCommand):
             self.comparator = ClauseComparator(generator=self.generator, cfg=self.cfg)
             self.heading = AddHeader(generator=self.generator)
             self.table_extract = TableExtract(cfg,self.generator)
-            doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
-            doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
+            doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path,task_tmp_dir = self.extract_clause(doc1_id,text_db,cfg,result_dir)
+            doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path,task_tmp_dir = self.extract_clause(doc2_id,text_db,cfg,result_dir)
             df,df_exact_matching,matched_ids,unmatched_doc2 = self.get_matching_clause(doc1_data,doc2_data)
             df = self.comparator.get_differences(df,matched_ids,unmatched_doc2,
                                                 doc1_json_file_path,doc2_json_file_path,
@@ -467,6 +473,12 @@ class Comparedoc(DZCommand):
             logging.error(f"Error in background comparison processing: {str(e)}")
             end_time = datetime.now().strftime('%H:%M:%S')
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed',end_time)
+        finally:
+            # Cleanup temp dir recursively
+            if task_tmp_dir and os.path.exists(task_tmp_dir):
+                import shutil
+                shutil.rmtree(task_tmp_dir, ignore_errors=True)
+                logging.info(f"Cleaned up temp dir: {task_tmp_dir}")
             
     def sort_by_page_then_clause(self: "Comparedoc",df):
         """
