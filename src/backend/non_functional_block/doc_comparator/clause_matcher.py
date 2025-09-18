@@ -16,6 +16,8 @@ class ClauseMatcher:
     def __init__(self,generator,cfg):
         self.generator = generator
         self.prompt = CompareDocPrompts()
+        self.cfg = cfg
+        model = self.cfg["DOCCOMPARE"].get("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
         self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
         self.vector_store = InMemoryVectorStore(self.embeddings)
         self.cfg = cfg
