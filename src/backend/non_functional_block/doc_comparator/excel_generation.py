@@ -82,7 +82,7 @@ class ExcelGeneration:
         columns_to_drop = [
             "Difference", "Bullets", "highlights", "Highlights",
             "summary", "details", "doc1_bb", "doc2_bb",
-            "clause_id", "doc2_clause_type"  # merged into Description
+            "clause_id", "doc2_clause_type","highlighted_doc1", "highlighted_doc2"   # merged into Description
         ]
         df_excel = df_excel.drop(columns=[c for c in columns_to_drop if c in df_excel.columns], errors='ignore')
 

@@ -76,12 +76,11 @@ class CompareDocPrompts:
 
         ## Output format (JSON only)
         Return exactly one line of JSON with:
-        - `"similarity"`: one of `"SAME"`, `"DIFFERENT"`, `"MISSING"`.
-        - `"explanation"`: a brief summary (≤25 words) explaining why you chose that label.
-
-        Example:
-        {"similarity":"DIFFERENT","explanation":"Terminology differs (First-Time-Right vs First-Time-Resolution), so propositions are not exactly the same."}
-
+        {{
+            "similarity": "<one of SAME, DIFFERENT, MISSING>",
+            "explanation": "<brief ≤25 word summary explaining your choice>"
+        }}
+    
         ## Inputs
         SENTENCE 1: <<put sentence 1 here>>
         SENTENCE 2: <<put sentence 2 here>>
