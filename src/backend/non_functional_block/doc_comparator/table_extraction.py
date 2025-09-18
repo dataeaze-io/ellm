@@ -371,200 +371,104 @@ class TableExtract:
             if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
                 if not json_extracted_tables2_idx:
                     missing_bounding_boxes1, missing_page_list1 = self.extract_table_images(table_data1, dpi1)
-                    MISSING_FINAL_TABLE_COMPARE_ARRAY = []
+                    MISSING_FINAL = []
                     for i in range(len(table_data1)):
-                        missing_table1_img = self.extract_bbox_from_pdf(pdf_file1,missing_page_list1[i],missing_bounding_boxes1[f"table_{i+1}"])
-                        MISSING_FINAL_TABLE_COMPARE_ARRAY.append((i,(missing_table1_img,missing_table1_img),"Missing","100",(missing_bounding_boxes1[f"table_{i+1}"],missing_bounding_boxes1[f"table_{i+1}"]),(missing_page_list1[i],1)))
-                    return MISSING_FINAL_TABLE_COMPARE_ARRAY
+                        missing_img = self.extract_bbox_from_pdf(pdf_file1, missing_page_list1[i],
+                                                                missing_bounding_boxes1[f"table_{i+1}"])
+                        MISSING_FINAL.append((i, (missing_img, missing_img), "MISSING", "100",
+                                            (missing_bounding_boxes1[f"table_{i+1}"],
+                                            missing_bounding_boxes1[f"table_{i+1}"]),
+                                            (missing_page_list1[i], 1)))
+                    return MISSING_FINAL
                 else:
-                    new_bounding_boxes, new_page_list = self.extract_table_images(table_data2, dpi2)
-                    NEW_FINAL_TABLE_COMPARE_ARRAY = []
+                    new_bounding_boxes2, new_page_list2 = self.extract_table_images(table_data2, dpi2)
+                    NEW_FINAL = []
                     for i in range(len(table_data2)):
-                        new_table_img = self.extract_bbox_from_pdf(pdf_file2,new_page_list[i],new_bounding_boxes[f"table_{i+1}"])
-                        NEW_FINAL_TABLE_COMPARE_ARRAY.append((i,(new_table_img,new_table_img),"New","100",(new_bounding_boxes[f"table_{i+1}"],new_bounding_boxes[f"table_{i+1}"]),(1,new_page_list[i])))
-                    return NEW_FINAL_TABLE_COMPARE_ARRAY
-            # if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
-            #     print("Warning: No tables found in one or both documents", flush=True)
-            #     return []
-            
+                        new_img = self.extract_bbox_from_pdf(pdf_file2, new_page_list2[i],
+                                                            new_bounding_boxes2[f"table_{i+1}"])
+                        NEW_FINAL.append((i, (new_img, new_img), "NEW", "100",
+                                        (new_bounding_boxes2[f"table_{i+1}"],
+                                        new_bounding_boxes2[f"table_{i+1}"]),
+                                        (1, new_page_list2[i])))
+                    return NEW_FINAL
 
-            
-            # Find matching table pairs
+            # Step 1: Find matching table pairs
             table_json_pairs, match_array_thresholded1 = self.find_table_json_matching_pairs(
-                json_extracted_tables1, json_extracted_tables2, 
+                json_extracted_tables1, json_extracted_tables2,
                 json_extracted_tables1_idx, json_extracted_tables2_idx
             )
-            
-            
-            
-            # if not table_data1 or not table_data2:
-            #     print("Warning: No table data found in JSON", flush=True)
-            #     return []
-            
-            # Extract table bounding boxes
 
-            print("table dpi ", dpi1, dpi2, flush=True)
+            # Step 2: Extract bounding boxes + pages
             bounding_boxes1, page_list1 = self.extract_table_images(table_data1, dpi1)
             bounding_boxes2, page_list2 = self.extract_table_images(table_data2, dpi2)
 
-            # Convert bounding_boxes dictionaries to lists while preserving order
-            bounding_boxes1_list = []
-            bounding_boxes2_list = []
-            
-            for i in range(len(table_data1)):
-                table_id = f"table_{i+1}"
-                if table_id in bounding_boxes1:
-                    bounding_boxes1_list.append(bounding_boxes1[table_id])
-                else:
-                    print(f"Warning: {table_id} not found in bounding_boxes1", flush=True)
-                    bounding_boxes1_list.append(None)  # Placeholder to maintain correct indices
-            
-            for i in range(len(table_data2)):
-                table_id = f"table_{i+1}"
-                if table_id in bounding_boxes2:
-                    bounding_boxes2_list.append(bounding_boxes2[table_id])
-                else:
-                    print(f"Warning: {table_id} not found in bounding_boxes2", flush=True)
-                    bounding_boxes2_list.append(None)  # Placeholder to maintain correct indices
+            bounding_boxes1_list = [bounding_boxes1.get(f"table_{i+1}") for i in range(len(table_data1))]
+            bounding_boxes2_list = [bounding_boxes2.get(f"table_{i+1}") for i in range(len(table_data2))]
 
-            # Create pairs of bounding boxes based on matched tables
-            bbox_pairs = []
-            page_pairs = []
-            valid_table_json_pairs = []
-            
+            # Step 3: Build valid pairs from matches
+            valid_table_json_pairs, bbox_pairs, page_pairs = [], [], []
             for idx1, idx2 in enumerate(match_array_thresholded1):
                 if idx2 == -1:
-                    valid_table_json_pairs.append((json_extracted_tables1_idx[idx1],"Missing"))
-                    # continue  # Skip unmatched tables
-                    
-                # Validate indices before proceeding
-                if idx1 >= len(bounding_boxes1_list) or idx2 >= len(bounding_boxes2_list):
-                    print(f"Warning: Index out of range: idx1={idx1}, idx2={idx2}, len(bbox1)={len(bounding_boxes1_list)}, len(bbox2)={len(bounding_boxes2_list)}", flush=True)
+                    valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], "MISSING"))
                     continue
-                    
-                # Skip if either bounding box is None
-                if bounding_boxes1_list[idx1] is None or bounding_boxes2_list[idx2] is None:
-                    print(f"Warning: Missing bounding box for table pair ({idx1}, {idx2})", flush=True)
-                    continue
-                    
-                bbox_pairs.append((bounding_boxes1_list[idx1], bounding_boxes2_list[idx2]))
-                
-                # Handle page numbers safely
-                page1 = 1  # Default to page 1
-                page2 = 1  # Default to page 1
-                
-                # Try to get actual page numbers if available
-                if idx1 < len(page_list1):
-                    page1 = page_list1[idx1]
-                elif page_list1:
-                    page1 = page_list1[0]  # Use first page as fallback
-                    
-                if idx2 < len(page_list2):
-                    page2 = page_list2[idx2]
-                elif page_list2:
-                    page2 = page_list2[0]  # Use first page as fallback
-                    
-                page_pairs.append((page1, page2))
-                
-                # Only add table pairs that have valid bounding boxes and pages
-                if idx1 < len(json_extracted_tables1_idx) and idx2 < len(json_extracted_tables2_idx):
+                if idx1 < len(bounding_boxes1_list) and idx2 < len(bounding_boxes2_list):
+                    bbox_pairs.append((bounding_boxes1_list[idx1], bounding_boxes2_list[idx2]))
+                    page1 = page_list1[idx1] if idx1 < len(page_list1) else 1
+                    page2 = page_list2[idx2] if idx2 < len(page_list2) else 1
+                    page_pairs.append((page1, page2))
                     valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], json_extracted_tables2_idx[idx2]))
-                else:
-                    print(f"Warning: Table indices out of range: idx1={idx1}, idx2={idx2}, tables1={len(json_extracted_tables1_idx)}, tables2={len(json_extracted_tables2_idx)}", flush=True)
-                    continue
-            if len(valid_table_json_pairs) < math.ceil((len(json_extracted_tables1) + len(json_extracted_tables2))/2):
-                for table_pair in table_json_pairs:
-                    print("DEBUG: Inside 1st For Loop")
-                    for table_idx in json_extracted_tables2_idx:
-                        print("DEBUG: Inside 2nd For Loop")
-                        print("DEBUG: Both Index's:",table_pair[1]['tableIndex'],"  ",table_idx['tableIndex'])
-                        if table_pair[1]['tableIndex'] == table_idx['tableIndex']:
-                            continue            
-                        valid_table_json_pairs.append(("New",json_extracted_tables2_idx[i]))
-                        bbox_pairs.append((bounding_boxes1_list[-1],bounding_boxes2_list[int(table_idx['tableIndex'])]))
-                        page1 = 1  # Default to page 1
-                        page2 = 1  # Default to page 1
-                        
-                        # Try to get actual page numbers if available
-                        if  table_pair[0]['tableIndex']< len(page_list1):
-                            page1 = page_list1[table_pair[0]['tableIndex']]
-                        elif page_list1:
-                            page1 = page_list1[0]  # Use first page as fallback
-                            
-                        if table_idx['tableIndex'] < len(page_list2):
-                            page2 = page_list2[table_idx['tableIndex']]
-                        elif page_list2:
-                            page2 = page_list2[0]  # Use first page as fallback
-                            
-                        page_pairs.append((page1, page2))
-            if not bbox_pairs or not page_pairs or not valid_table_json_pairs:
-                print("Warning: No valid table pairs found", flush=True)
-                return []
 
-            # Extract images for each valid pair
-            img_pairs = []
-            valid_indices = []
-            valid_bbox_pairs = []
-            valid_page_pairs = []
-            
-            for i, ((bbox1, bbox2), (page1, page2)) in enumerate(zip(bbox_pairs, page_pairs)):
+            # Step 4: Add NEW tables (present only in doc2)
+            matched_doc2_indices = {pair[1]['tableIndex'] for pair in table_json_pairs if isinstance(pair[1], dict)}
+            unmatched_doc2 = [t for t in json_extracted_tables2_idx if t['tableIndex'] not in matched_doc2_indices]
+            for t in unmatched_doc2:
+                valid_table_json_pairs.append(("NEW", t))
+                bbox_pairs.append((None, bounding_boxes2_list[t['tableIndex']]))
+                page1 = 1 if not page_list1 else page_list1[0]
+                page2 = page_list2[t['tableIndex']] if t['tableIndex'] < len(page_list2) else 1
+                page_pairs.append((page1, page2))
+
+            # Step 5: Add MISSING tables (present only in doc1)
+            matched_doc1_indices = {pair[0]['tableIndex'] for pair in table_json_pairs if isinstance(pair[0], dict)}
+            unmatched_doc1 = [t for t in json_extracted_tables1_idx if t['tableIndex'] not in matched_doc1_indices]
+            for t in unmatched_doc1:
+                valid_table_json_pairs.append((t, "MISSING"))
+                bbox_pairs.append((bounding_boxes1_list[t['tableIndex']], None))
+                page1 = page_list1[t['tableIndex']] if t['tableIndex'] < len(page_list1) else 1
+                page2 = 1 if not page_list2 else page_list2[0]
+                page_pairs.append((page1, page2))
+
+            # Step 6: Extract images for valid pairs
+            img_pairs, valid_bbox_pairs, valid_page_pairs = [], [], []
+            for (bbox1, bbox2), (page1, page2) in zip(bbox_pairs, page_pairs):
                 try:
-                    table1_img = self.extract_bbox_from_pdf(pdf_file1, page1, bbox1)
-                    table2_img = self.extract_bbox_from_pdf(pdf_file2, page2, bbox2)
-                    img_pairs.append((table1_img, table2_img))
-                    valid_indices.append(i)
+                    img1 = self.extract_bbox_from_pdf(pdf_file1, page1, bbox1) if bbox1 else ""
+                    img2 = self.extract_bbox_from_pdf(pdf_file2, page2, bbox2) if bbox2 else ""
+                    img_pairs.append((img1, img2))
                     valid_bbox_pairs.append((bbox1, bbox2))
                     valid_page_pairs.append((page1, page2))
-                    # final_table_json_pairs.append(table_pair)
                 except Exception as e:
-                    print(f"Error extracting images for pair {i}: {e}", flush=True)
-            
-            TABLE_LEVEL_STATUS = []
-            TABLE_LEVEL_DIFFERENCE = []
+                    print(f"Error extracting images: {e}", flush=True)
+
+            # Step 7: Compare table content
             FINAL_TABLE_COMPARE_ARRAY = []
-            
-            # Process only valid pairs
             for idx, (table_pair, img, bbox_pair, page_pair) in enumerate(zip(
                     valid_table_json_pairs, img_pairs, valid_bbox_pairs, valid_page_pairs)):
-                try:
-                    if table_pair[1] == "Missing":
-                        print("DEBUG: Missing")
-                        status = "Missing"
-                        structured_difference = {
-                        "summary": ["Table missing in document 2"],
-                        "details": "This table appears only in document 1 and is completely missing from document 2.",
-                        "highlighted": {"content": ""}
-                    }
-                        TABLE_LEVEL_STATUS.append(status)
-                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
-                    elif table_pair[0] == "New":
-                        print("Status: New")
-                        status = "New"
-                        structured_difference = {
-                        "summary": ["New table found in document 2"],
-                        "details": "This table appears only in document 2 and is new compared to document 1.",
-                        "highlighted": {"content": ""}
-                        }
-                        TABLE_LEVEL_STATUS.append(status)
-                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
-                    else:
-                        status, structured_difference = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
-                        TABLE_LEVEL_STATUS.append(status)
-                        TABLE_LEVEL_DIFFERENCE.append(structured_difference)
-                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, structured_difference, bbox_pair, page_pair))
-                except Exception as e:
-                    print(f"Error comparing tables {idx}: {e}", flush=True)
-                    # UPDATED: Add structured error response
-                    error_structured_response = {
-                        "summary": [f"Error comparing tables: {str(e)}"],
-                        "details": "An error occurred during the table comparison process.",
-                        "highlighted": {"content": ""}
-                    }
-                    TABLE_LEVEL_STATUS.append("Error")
-                    TABLE_LEVEL_DIFFERENCE.append(error_structured_response)
-                    FINAL_TABLE_COMPARE_ARRAY.append((idx, img, "Error", error_structured_response, bbox_pair, page_pair))
+
+                if table_pair[1] == "MISSING":
+                    status = "MISSING"
+                    diff = {"summary": ["Table missing in document 2"],
+                            "details": "Appears only in document 1.",
+                            "highlighted": {"content": ""}}
+                elif table_pair[0] == "NEW":
+                    status = "NEW"
+                    diff = {"summary": ["New table found in document 2"],
+                            "details": "Appears only in document 2.",
+                            "highlighted": {"content": ""}}
+                else:
+                    status, diff = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
+
+                FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, diff, bbox_pair, page_pair))
 
             return FINAL_TABLE_COMPARE_ARRAY
             
