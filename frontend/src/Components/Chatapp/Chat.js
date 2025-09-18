@@ -518,25 +518,35 @@ const selectedCircularRef = useRef(null);
   }, []);
   
   
-  useEffect(() => {
-    fetch('/get_user_token_usage', {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-      .then(res => {
-        if (!res.ok) throw new Error('Failed to fetch token usage');
-        return res.json();
-      })
-      .then(data => {
-        setTokenUsage(data.token_usage);
-        setSubscriptionPlan(data.subscription_name);
-      })
-      .catch(error => {
-        console.error('Error fetching token usage:', error);
+  const fetchUserTokenUsage = async () => {
+    if (!config.SAAS_DEPLOYMENT) return; // 🔒 safeguard
+  
+    try {
+      const res = await fetch('/get_user_token_usage', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+  
+      if (!res.ok) throw new Error('Failed to fetch token usage');
+      const data = await res.json();
+  
+      setTokenUsage(data.token_usage);
+      setSubscriptionPlan(data.subscription_name);
+    } catch (error) {
+      console.error('Error fetching token usage:', error);
+    }
+  };
+  
+  
+  useEffect(() => {
+    if (config.SAAS_DEPLOYMENT) {
+      fetchUserTokenUsage();
+    }
   }, []);
+  
+  
 
   useEffect(() => {
     document.addEventListener('mousedown', handleOutsideClick);
@@ -1506,22 +1516,22 @@ const selectedCircularRef = useRef(null);
     let newText = event.target.value;
     setInputText(newText);
     
-    if (dictionary) {
-      const words = newText.split(/\s+/);
-      const lastWord = words[words.length - 1];
+    // if (dictionary) {
+    //   const words = newText.split(/\s+/);
+    //   const lastWord = words[words.length - 1];
   
-      if (lastWord && lastWord.length > 2) {
-        if (!dictionary.check(lastWord)) {
-          const suggestions = dictionary.suggest(lastWord, 5); // top 5
-          setMisspelledWord(lastWord);
-          setSpellingSuggestions(suggestions);
-        } else {
-          setSpellingSuggestions([]);
-        }
-      } else {
-        setSpellingSuggestions([]);
-      }
-    }
+    //   if (lastWord && lastWord.length > 2) {
+    //     if (!dictionary.check(lastWord)) {
+    //       const suggestions = dictionary.suggest(lastWord, 5); // top 5
+    //       setMisspelledWord(lastWord);
+    //       setSpellingSuggestions(suggestions);
+    //     } else {
+    //       setSpellingSuggestions([]);
+    //     }
+    //   } else {
+    //     setSpellingSuggestions([]);
+    //   }
+    // }
     let filtered = [];
   
     const lowerText = newText.toLowerCase().trim();
@@ -2183,7 +2193,11 @@ const selectedCircularRef = useRef(null);
                   </ul>
                 </div>
               )}
+               {config.SAAS_DEPLOYMENT && (
+                <text className="perplexity">powered by perplexity</text>
+                )}
             </span>
+            
           ),
         };
   
@@ -4151,10 +4165,11 @@ const handleSendMessage = async (message = null) => {
             ? message.trim()
             : String(inputText || "").trim();
     let textToSend = originalMessage;
-
+    if (config.SAAS_DEPLOYMENT) {
     if (!textToSend.trim().startsWith("/")) {
       textToSend = `/sonarq ${textToSend}`;
     }
+  }
     
     
     controllerRefSend.current = new AbortController();
@@ -4225,6 +4240,9 @@ const handleSendMessage = async (message = null) => {
   
             if (response.ok) {
                 const Response_body = await response.json();
+                if (config.SAAS_DEPLOYMENT) {
+                  await fetchUserTokenUsage();
+                }
                 const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
                 if (Response_body.command === "/comparedoc") {
