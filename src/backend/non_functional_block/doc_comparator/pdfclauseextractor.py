@@ -549,16 +549,20 @@ class PDFClauseExtractor(ClauseExtractor):
         Returns:
             list: List of extracted headings
         """
-        input_text = self.prompt.extract_headings_from_image_prompt
-        base64_image = self.encode_image(image_path)
+        try:
+            input_text = self.prompt.extract_headings_from_image_prompt
+            base64_image = self.encode_image(image_path)
 
-        response = self.generator.generate_response(
-            input_text=input_text, 
-            input_image_data=base64_image,
-            feature="COMPARE_DOCUMENT",
-        )
-        
-        return self._clean_and_validate_json_response(response)
+            response = self.generator.generate_response(
+                input_text=input_text, 
+                input_image_data=base64_image,
+                feature="COMPARE_DOCUMENT",
+            )
+            
+            return self._clean_and_validate_json_response(response)
+        except Exception as e:
+            print(f"Error extracting headings from image: {e}", flush=True)
+            return []
 
     def download_file(self,url):
         # Parse the URL to extract the file extension
@@ -820,7 +824,7 @@ class PDFClauseExtractor(ClauseExtractor):
             return clauses_and_headers,local_pdf_path,table_placeholder_in_para_list,image_paths, page_dimensions
         except Exception as e:
             print(f"Error processing PDF: {e}", flush=True)
-
+            return [], pdf_path, [], [], {}
 
     def cleanup_images(self,image_paths):
         """Remove temporary image files."""
