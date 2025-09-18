@@ -10,7 +10,6 @@ from PIL import Image
 import base64
 import random
 import string
-import math
 from src.backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
 from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.doc_comparator.doc_comparison_schema import TableComparisonResponse

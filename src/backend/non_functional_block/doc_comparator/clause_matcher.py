@@ -2,8 +2,7 @@
 import pandas as pd
 import json
 import re
-from concurrent.futures import ThreadPoolExecutor
-from typing import List, Tuple
+from typing import List
 from rapidfuzz import process, fuzz
 import numpy as np
 from src.backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
