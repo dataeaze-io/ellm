@@ -18,9 +18,9 @@ class ClauseMatcher:
         self.prompt = CompareDocPrompts()
         self.cfg = cfg
         model = self.cfg["DOCCOMPARE"].get("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-        self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        self.embeddings = HuggingFaceEmbeddings(model_name=model)
         self.vector_store = InMemoryVectorStore(self.embeddings)
-        self.cfg = cfg
+        
         
     
     def normalize_text(self, text: str) -> str:
