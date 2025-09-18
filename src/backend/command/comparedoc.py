@@ -582,9 +582,8 @@ class Comparedoc(DZCommand):
             else:
                 new_row = last_row.copy()
             
-            table_status = extracted_tables[comparison_index][2]
+            table_status = extracted_tables[comparison_index][2].upper()
             comparison_result = extracted_tables[comparison_index][3]  # This now contains the structured response
-            table_status_lower = table_status.lower() if isinstance(table_status, str) else ""
             doc1_page_number = table[5][0] 
             doc2_page_number = table[5][1]
             
@@ -602,7 +601,7 @@ class Comparedoc(DZCommand):
                 doc1_highlighted = ""
                 doc2_highlighted = ""
             
-            if table_status_lower == "missing":
+            if table_status == "MISSING":
                 # Handle "Missing" status
                 missing_row = new_row.copy()
                 missing_row["doc1_clause"] = "TABLE" + str(comparison_index)
@@ -618,7 +617,7 @@ class Comparedoc(DZCommand):
                 missing_row["highlighted_doc2"] = doc2_highlighted
                 rows_list.append(missing_row)
                 
-            elif table_status_lower == "new":
+            elif table_status == "NEW":
                 # Handle "New" status
                 new_row_doc2 = new_row.copy()
                 new_row_doc2["doc1_clause"] = ""
