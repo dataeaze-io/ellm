@@ -178,9 +178,10 @@ class PDFClauseExtractor(ClauseExtractor):
         """
         role = paragraph.get("role", "").lower()
         content = paragraph.get("content", "")
-        word_count_limit  = 7
+        word_count_limit = int(self.cfg["DOCCOMPARE"].get("WORD_COUNT_LIMIT", 7))
+        apply_word_count_check = bool(self.cfg["DOCCOMPARE"].get("APPLY_WORD_COUNT_CHECK", True))
         word_count = len(content.split())
-        if role in ["pageheader", "pagefooter",'pagenumber'] or word_count < word_count_limit:
+        if role in ["pageheader", "pagefooter",'pagenumber'] or (apply_word_count_check and word_count < word_count_limit):
             paragraph["type"] = "not a clause"
         else:
             paragraph["type"] = "clause"
