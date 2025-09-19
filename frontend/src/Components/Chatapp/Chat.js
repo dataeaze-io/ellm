@@ -2714,10 +2714,11 @@ const selectedCircularRef = useRef(null);
                 Subject: {circularMetadata["subject"]}
               </div>
               <br />
-              {circularMetadata["summary"] && (
-                <>
-                  <div className="metadata-part">
-                    <strong>Summary:</strong>
+            {circularMetadata["summary"] && (
+              <>
+                <div className="metadata-part">
+                  <strong>Summary:</strong>
+                  {Array.isArray(circularMetadata["summary"]) ? (
                     <ul className="summary-list">
                       {circularMetadata["summary"].map((item, index) => (
                         <li key={index} className="summary-item">
@@ -2725,10 +2726,13 @@ const selectedCircularRef = useRef(null);
                         </li>
                       ))}
                     </ul>
-                  </div>
-                  <br />
-                </>
-              )}
+                  ) : (
+                    <div>{circularMetadata["summary"]}</div>
+                  )}
+                </div>
+                <br />
+              </>
+            )}
             </div>
           </div>
         );
