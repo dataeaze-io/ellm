@@ -222,14 +222,14 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
           <button className={`stat exact-stat ${selectedFilter === "SAME" ? "active-filter" : ""}`} onClick={() => handleFilterClick("SAME")}>
             Same: {comparisonResult?.content?.total_status_counts?.SAME || 0}
           </button>
-          <button className={`stat new-stat ${selectedFilter === "NEW" ? "active-filter" : ""}`} onClick={() => handleFilterClick("NEW")}>
-            New: {comparisonResult?.content?.total_status_counts?.NEW || 0}
-          </button>
           <button className={`stat partial-stat ${selectedFilter === "DIFFERENT" ? "active-filter" : ""}`} onClick={() => handleFilterClick("DIFFERENT")}>
           Different: {comparisonResult?.content?.total_status_counts?.DIFFERENT || 0}
           </button>
           <button className={`stat missing-stat ${selectedFilter === "MISSING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("MISSING")}>
             Missing: {comparisonResult?.content?.total_status_counts?.MISSING || 0}
+          </button>
+          <button className={`stat new-stat ${selectedFilter === "NEW" ? "active-filter" : ""}`} onClick={() => handleFilterClick("NEW")}>
+            New: {comparisonResult?.content?.total_status_counts?.NEW || 0}
           </button>
         </div>
       </div>
