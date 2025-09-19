@@ -109,7 +109,8 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=[]) -> 
 
     """
     try:
-        regulator_list = [config["PUBLIC_REGULATORS"][0].lower()]
+        if not regulator_list:
+            regulator_list = [config["PUBLIC_REGULATORS"][0].lower()]
         vectordb_model_name = "Dz" + str(config["VECTOR"]["VECTOR_STORE_API"])
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.vectordb"

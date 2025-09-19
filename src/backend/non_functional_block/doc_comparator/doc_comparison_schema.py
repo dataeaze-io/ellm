@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field, validator
 from typing import List
-import json
 
 class HighlightedContent(BaseModel):
     """Schema for highlighted content showing differences."""

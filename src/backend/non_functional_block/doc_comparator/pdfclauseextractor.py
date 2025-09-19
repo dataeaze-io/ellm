@@ -178,9 +178,10 @@ class PDFClauseExtractor(ClauseExtractor):
         """
         role = paragraph.get("role", "").lower()
         content = paragraph.get("content", "")
-        word_count_limit  = 7
+        word_count_limit = int(self.cfg["DOCCOMPARE"].get("WORD_COUNT_LIMIT", 7))
+        apply_word_count_check = bool(self.cfg["DOCCOMPARE"].get("APPLY_WORD_COUNT_CHECK", True))
         word_count = len(content.split())
-        if role in ["pageheader", "pagefooter",'pagenumber'] or word_count < word_count_limit:
+        if role in ["pageheader", "pagefooter",'pagenumber'] or (apply_word_count_check and word_count < word_count_limit):
             paragraph["type"] = "not a clause"
         else:
             paragraph["type"] = "clause"
@@ -548,16 +549,20 @@ class PDFClauseExtractor(ClauseExtractor):
         Returns:
             list: List of extracted headings
         """
-        input_text = self.prompt.extract_headings_from_image_prompt
-        base64_image = self.encode_image(image_path)
+        try:
+            input_text = self.prompt.extract_headings_from_image_prompt
+            base64_image = self.encode_image(image_path)
 
-        response = self.generator.generate_response(
-            input_text=input_text, 
-            input_image_data=base64_image,
-            feature="COMPARE_DOCUMENT",
-        )
-        
-        return self._clean_and_validate_json_response(response)
+            response = self.generator.generate_response(
+                input_text=input_text, 
+                input_image_data=base64_image,
+                feature="COMPARE_DOCUMENT",
+            )
+            
+            return self._clean_and_validate_json_response(response)
+        except Exception as e:
+            print(f"Error extracting headings from image: {e}", flush=True)
+            return []
 
     def download_file(self,url):
         # Parse the URL to extract the file extension
@@ -578,10 +583,12 @@ class PDFClauseExtractor(ClauseExtractor):
         print(f"Downloaded file to: {temp_file.name}", flush=True)
         return temp_file.name
     
-    def convert_pdf_to_images(self,pdf_path, output_folder="temp_images"):
+    def convert_pdf_to_images(self,pdf_path, output_folder=None):
         """Convert PDF pages to images using PyMuPDF (fitz)."""
-        if not os.path.exists(output_folder):
-            os.makedirs(output_folder)
+        if output_folder is None:
+            output_folder = self.temp_image_dir
+            
+        os.makedirs(output_folder, exist_ok=True)
 
         doc = fitz.open(pdf_path)
         # doc = pymupdf.open(pdf_path)
@@ -819,7 +826,7 @@ class PDFClauseExtractor(ClauseExtractor):
             return clauses_and_headers,local_pdf_path,table_placeholder_in_para_list,image_paths, page_dimensions
         except Exception as e:
             print(f"Error processing PDF: {e}", flush=True)
-
+            return [], pdf_path, [], [], {}
 
     def cleanup_images(self,image_paths):
         """Remove temporary image files."""
