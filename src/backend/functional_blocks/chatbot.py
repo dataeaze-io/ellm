@@ -912,6 +912,8 @@ class DZCompliEazeChatBot(DzChatBot):
             if self.cfg['WORKSPACE']:
                 username = self.session.get("email")
                 regulator_display = f"{username}_workspace"
+                regulator_list = [f"{username.lower()}_workspace"]
+                self.session["topics"] = [f"{username.lower()}_workspace"]
             regulators = tuple(regulator_list)
             
             # Get document types and counts in a single query
