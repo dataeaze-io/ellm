@@ -210,15 +210,20 @@ class Comparedoc(DZCommand):
         Raises:
             RuntimeError: If clause extraction fails.
         """
+        task_tmp_dir = os.path.join(result_dir, f"tmp_{self.task_id}")
+        os.makedirs(task_tmp_dir, exist_ok=True)
         file = self.get_existing_binary(doc_id, text_db)
         handler = clause_extractor_handler(file, self.generator, result_dir,cfg)
         extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions = handler.extract_clauses()
         doc_result_dict = doc_analyze_read_result
-        doc_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
+        # Store JSON in task_tmp_dir
+        doc_json_file_path = os.path.join(
+            task_tmp_dir, f"ocr_extraction_clauses_{self.generate_random_string()}.json"
+        )
         with open(doc_json_file_path, 'w') as json_file:
             json.dump(doc_result_dict, json_file)
         
-        return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path
+        return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path,task_tmp_dir
     
     @trace    
     def get_matching_clause(self: "Comparedoc",doc1_data,doc2_data):
@@ -398,6 +403,7 @@ class Comparedoc(DZCommand):
         """
         Process the comparison of two documents in the background.
         """
+        task_tmp_dir = None
         try:
             subscription_handler = self._get_subscription_handler()
             self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
@@ -406,8 +412,8 @@ class Comparedoc(DZCommand):
             self.comparator = ClauseComparator(generator=self.generator, cfg=self.cfg)
             self.heading = AddHeader(generator=self.generator)
             self.table_extract = TableExtract(cfg,self.generator)
-            doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
-            doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
+            doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path,task_tmp_dir = self.extract_clause(doc1_id,text_db,cfg,result_dir)
+            doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path,task_tmp_dir = self.extract_clause(doc2_id,text_db,cfg,result_dir)
             df,df_exact_matching,matched_ids,unmatched_doc2 = self.get_matching_clause(doc1_data,doc2_data)
             df = self.comparator.get_differences(df,matched_ids,unmatched_doc2,
                                                 doc1_json_file_path,doc2_json_file_path,
@@ -467,6 +473,12 @@ class Comparedoc(DZCommand):
             logging.error(f"Error in background comparison processing: {str(e)}")
             end_time = datetime.now().strftime('%H:%M:%S')
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed',end_time)
+        finally:
+            # Cleanup temp dir recursively
+            if task_tmp_dir and os.path.exists(task_tmp_dir):
+                import shutil
+                shutil.rmtree(task_tmp_dir, ignore_errors=True)
+                logging.info(f"Cleaned up temp dir: {task_tmp_dir}")
             
     def sort_by_page_then_clause(self: "Comparedoc",df):
         """
@@ -569,64 +581,83 @@ class Comparedoc(DZCommand):
             # Create a default row with appropriate columns
             default_columns = ["doc1_clause", "doc2_clause", "status", "summary", 
                             "details", "score", "doc1_image", "doc2_image",
-                            "doc1_page_num", "doc2_page_num", "section_name", "clause_id"]
+                            "doc1_page_num", "doc2_page_num", "section_name", 
+                            "clause_id", "highlighted_doc1", "highlighted_doc2"]
             last_row = {col: "" for col in default_columns}
-    
-        
-        # Now, for each extracted table, add new rows based on the status
+
+        # Process each extracted table with the new response format
         for i, table in enumerate(extracted_tables):
             comparison_index = i
-            # new_row = last_row.copy()
+            
             if isinstance(last_row, dict):
                 new_row = dict(last_row)
             else:
                 new_row = last_row.copy()
             
-            table_status = extracted_tables[comparison_index][2]
-            table_status_lower = table_status.lower() if isinstance(table_status, str) else ""
+            table_status = extracted_tables[comparison_index][2].upper()
+            comparison_result = extracted_tables[comparison_index][3]  # This now contains the structured response
             doc1_page_number = table[5][0] 
             doc2_page_number = table[5][1]
             
-            if table_status_lower == "missing":
-                # Handle "Missing" status - create two rows
-                
-                # First row: Original table from doc1 (marked as Missing)
+            # Extract structured data from comparison result
+            if isinstance(comparison_result, dict):
+                summary_bullets = comparison_result.get("summary", [])
+                details_text = comparison_result.get("details", "")
+                highlighted_content = comparison_result.get("highlighted", {})
+                doc1_highlighted = highlighted_content.get("doc1_text", "")
+                doc2_highlighted = highlighted_content.get("doc2_text", "")
+            else:
+                # Fallback for legacy format
+                summary_bullets = [str(comparison_result)] if comparison_result else []
+                details_text = str(comparison_result) if comparison_result else ""
+                doc1_highlighted = ""
+                doc2_highlighted = ""
+            
+            if table_status == "MISSING":
+                # Handle "Missing" status
                 missing_row = new_row.copy()
                 missing_row["doc1_clause"] = "TABLE" + str(comparison_index)
-                missing_row["doc2_clause"] = ""  # Empty for doc2
+                missing_row["doc2_clause"] = ""
                 missing_row["status"] = "Missing"
-                missing_row["summary"] = ""  # Empty bullets for Missing status
-                missing_row["details"] = ""  # Empty difference for Missing status
+                missing_row["summary"] = summary_bullets
+                missing_row["details"] = details_text
                 missing_row["doc1_image"] = extracted_tables[comparison_index][1][0]
-                missing_row["doc2_image"] = ""  # Empty for doc2
+                missing_row["doc2_image"] = ""
                 missing_row["doc1_page_num"] = doc1_page_number
                 missing_row["doc2_page_num"] = ""
+                missing_row["highlighted_doc1"] = doc1_highlighted
+                missing_row["highlighted_doc2"] = doc2_highlighted
                 rows_list.append(missing_row)
-            elif table_status_lower == "new":
-                # Second row: New row for doc2 (marked as New)
+                
+            elif table_status == "NEW":
+                # Handle "New" status
                 new_row_doc2 = new_row.copy()
-                new_row_doc2["doc1_clause"] = ""  # Empty for doc1
+                new_row_doc2["doc1_clause"] = ""
                 new_row_doc2["doc2_clause"] = "TABLE" + str(comparison_index)
                 new_row_doc2["status"] = "NEW"
-                new_row_doc2["summary"] = ""  # Empty bullets for New status
-                new_row_doc2["details"] = ""  # Empty difference for New status
-                new_row_doc2["doc1_image"] = ""  # Empty for doc1
+                new_row_doc2["summary"] = summary_bullets
+                new_row_doc2["details"] = details_text
+                new_row_doc2["doc1_image"] = ""
                 new_row_doc2["doc2_image"] = extracted_tables[comparison_index][1][1]
                 new_row_doc2["doc1_page_num"] = ""
                 new_row_doc2["doc2_page_num"] = doc2_page_number
+                new_row_doc2["highlighted_doc1"] = doc1_highlighted
+                new_row_doc2["highlighted_doc2"] = doc2_highlighted
                 rows_list.append(new_row_doc2)
                 
             else:
-                # Handle other statuses (Different, Matching, etc.)
+                # Handle other statuses (Different, Same, etc.)
                 new_row["doc1_clause"] = "TABLE" + str(comparison_index)
                 new_row["doc2_clause"] = "TABLE" + str(comparison_index)
                 new_row["status"] = table_status
-                new_row["summary"] = extracted_tables[comparison_index][3]
-                new_row["details"] = extracted_tables[comparison_index][3]                   
+                new_row["summary"] = summary_bullets
+                new_row["details"] = details_text
                 new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
                 new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
                 new_row["doc1_page_num"] = doc1_page_number
                 new_row["doc2_page_num"] = doc2_page_number
+                new_row["highlighted_doc1"] = doc1_highlighted
+                new_row["highlighted_doc2"] = doc2_highlighted
                 rows_list.append(new_row)
         
         # Create the final DataFrame from a list of dictionaries.
@@ -741,8 +772,10 @@ class Comparedoc(DZCommand):
                 # raw_status = item.get("status", "").upper()
                 # mapped_status = STATUS_MAPPING.get(raw_status, "UNKNOWN")
 
-                mapped_status = item.get("status", "").upper()
-
+                if item is None:
+                    item = {"status": "DIFFERENT", "summary": [], "details": ""}
+                # Now safely get status
+                mapped_status = str(item.get("status", "")).upper()
                 if mapped_status == "SAME":
                     sections_dict[section_name]["SAME"] += 1
                 elif mapped_status == "DIFFERENT":

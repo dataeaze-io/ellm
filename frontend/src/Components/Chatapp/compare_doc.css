@@ -291,9 +291,12 @@ height: 0;
 align-self: center;
 width: 50%;
 }
+
 .exact-match {
-background: #D7EEEF;
-color: black;
+/* background: #D7EEEF;
+color: black; */
+background-color: #d4edda;
+color: #155724;
 border: none;
 font-weight: 500;
 line-height: 20px;
@@ -301,8 +304,10 @@ font-size: 14px;
 }
 
 .partial-match {
-background: rgba(16, 107, 197, 0.18);
-color: black;
+/* background: rgba(16, 107, 197, 0.18);
+color: black; */
+background-color: #fff3cd;
+color: #856404;
 border: none;
 font-weight: 500;
 line-height: 20px;
@@ -310,8 +315,10 @@ font-size: 14px;
 }
 
 .missing {
-background: rgba(205, 63, 63, 0.14); 
-color: black;
+/* background: rgba(205, 63, 63, 0.14); 
+color: black; */
+background-color: #f8d7da;
+color: #721c24;
 font-weight: 500;
 border:none;
 line-height: 20px;
@@ -319,8 +326,10 @@ font-size: 14px;
 }
 
 .new {
-background: rgba(228, 155, 29, 0.25);
-color: black;
+/* background: rgba(228, 155, 29, 0.25);
+color: black; */
+background-color: #cce5ff;
+color: #004085;
 border: none;
 font-weight: 500;
 line-height: 20px;

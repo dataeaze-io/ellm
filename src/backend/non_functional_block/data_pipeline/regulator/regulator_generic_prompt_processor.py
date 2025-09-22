@@ -331,7 +331,14 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         json_obj = self.__load_summary_response(response, metadata)
                         all_summaries.append(json_obj["summary"])
                     if len(all_text) > 1:
-                        summaries_concatenated = "\n".join(all_summaries)
+                        flattened_summaries = []
+                        for item in all_summaries:
+                            if isinstance(item, list):
+                                flattened_summaries.extend(item)
+                            else:
+                                flattened_summaries.append(item)
+
+                        summaries_concatenated = "\n".join(flattened_summaries)
                         join_summary_prompt_template = self._get_text_prompt("join_summary_prompt")
                         # response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
                         max_retries = 2

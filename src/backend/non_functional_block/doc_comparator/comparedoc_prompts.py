@@ -45,44 +45,42 @@ class CompareDocPrompts:
 
         self.generate_similarity_status_prompt = """
         ## Task
-        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **slightly different**, or **unrelated/opposite**, focusing on precise agreement semantics.
+        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **different**, or **unrelated/opposite**, focusing on precise agreement/legal semantics.
 
         ## Allowed normalizations before judging
-        - Ignore case, extra spaces, line breaks, and minor punctuation differences.
+        - Ignore case, extra spaces, line breaks, and punctuation-only differences..
         - Minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”) are tolerated.
-        - Treat contractions and number word/decimal forms as equivalent (e.g., “don’t” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
-        - Synonyms or rephrasings are acceptable **only when they preserve the exact proposition**.
+        - Contractions and number word/decimal forms as equivalent (e.g., “don't” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
+        - No other synonym/rephrasing normalizations are allowed.
 
         ## Labels (pick exactly one)
         1) **SAME**
-        - Sentences are effectively equivalent in meaning and scope.
-        - Only minor formatting, spelling, or punctuation differences are allowed.
-        - Substitutions that do **not** alter the factual or legal proposition are okay.
+        - Sentences are word-for-word identical after normalization.
+        - Only formatting, spelling, or punctuation differences are allowed.
+        - If even one substantive term is different, do not use SAME.
 
         2) **DIFFERENT**
         - Sentences describe very similar concepts but have differences in words, terminology, scope, or factual details that **change the proposition**.
         - Typical reasons: changed term/definition, added/omitted qualifiers, different units, dates, names, or scope.
-        - Example: “First-Time-Right” vs “First-Time-Resolution” → DIFFERENT (terminology differs, so proposition not identical).
 
         3) **MISSING**
         - Sentences are unrelated, contradictory, or address entirely different claims/context.
         - Also use if one sentence is empty or nonsensical relative to the other.
 
         ## Decision procedure
-        1) Normalize text per the rules above.
-        2) Compare terminology, entities, numbers, dates, units, polarity, and key relations.
-        3) If the core legal/contractual proposition is identical → **SAME**.
-        If meaning changes even slightly due to terminology or scope → **DIFFERENT**.
-        If unrelated/contradictory → **MISSING**.
+        1) Normalize text per the allowed rules above.
+        2) If the wording is identical (aside from allowed normalizations) → **SAME**.
+        3) If any word/term/phrase differs → **DIFFERENT**.
+        4) If content is unrelated or contradictory → **MISSING**.
+
 
         ## Output format (JSON only)
         Return exactly one line of JSON with:
-        - `"similarity"`: one of `"SAME"`, `"DIFFERENT"`, `"MISSING"`.
-        - `"explanation"`: a brief summary (≤25 words) explaining why you chose that label.
-
-        Example:
-        {"similarity":"DIFFERENT","explanation":"Terminology differs (First-Time-Right vs First-Time-Resolution), so propositions are not exactly the same."}
-
+        {{
+            "similarity": "<one of SAME, DIFFERENT, MISSING>",
+            "explanation": "<brief ≤25 word summary explaining your choice>"
+        }}
+    
         ## Inputs
         SENTENCE 1: <<put sentence 1 here>>
         SENTENCE 2: <<put sentence 2 here>>
@@ -153,43 +151,76 @@ class CompareDocPrompts:
         """
     
         self.extract_headings_from_image_prompt = """
-                "Extract only the headers along with bullet points number if present from the text in this image. "
-                "Do not extract subheadings."
-                "Do NOT include explanations, descriptions, or any other text. "
-                "Each header should be returned as plain text in a JSON array. "
-                "If no headers are detected, return an empty array []."
-        """
-        
+            You are a document intelligence AI that extracts top-level headings from an image of a document.
+
+            ## Instructions
+            - Extract only **main headings** (with bullet/number prefix if present).
+            - Do **not** extract subheadings, body text, or explanations.
+            - Do **not** add descriptions or extra text.
+
+            ## Output Format
+            Return a **strict JSON array of strings**.
+            Examples:
+            ["1. Introduction", "2. Terms and Conditions", "3. Liabilities"]
+
+            If no headings are detected, return [].
+            Do not include any text outside the JSON array.
+            """   
+
         self.extract_table_content_difference_for_single_table_system_prompt = """
-        You are a document intelligence AI with expertise in analyzing and comparing printed, handwritten, and scanned documents.        
+        You are a document intelligence AI specializing in analyzing and comparing table content.
+        Your task is to compare two tables and return a JSON response that strictly follows the provided schema.
+
+        CRITICAL INSTRUCTIONS:
+        - You MUST respond with valid JSON only
+        - Do not include any explanatory text before or after the JSON
+        - Do not wrap the JSON in markdown code blocks
+        - Ensure all required fields are present: status, summary, details, highlighted
         """
-        
+
         self.extract_table_content_difference_for_single_table_user_prompt = """
-        ## Goal/Instruction
-        
-        You are given two tables represented as arrays of content. Your task is to compare these two tables (table1 and table2) and extract the following details:
-        
-        Status:
-        Determine the relationship between the two tables and return one of the following statuses:
-        
-            "SAME" → The tables are completely identical in structure and values.
-            "DIFFERENT" → The tables share some common elements but also have differences.
-            "MISSING" → The tables have no common structure, column names, or values.
-        
-        Difference Summary:
-            Provide a bullet-pointed summary of differences.
-            Highlight variations in columns, missing or extra rows, different data values, or structural format changes.
-            Ensure the differences are concise and informative.
-        
-        ## Input
-        
-        table1 = {}
-        table2 = {}
-        
-        ## Output Format
-        The output should be a JSON containing:
-            - The status ("SAME", "DIFFERENT", or "MISSING")
-            - A list of bullet-pointed differences
-            - You must not generate any additional text except json
-        
+        Compare two tables extracted from document images and analyze their differences with focus on meaningful changes that could impact interpretation or usage.
+
+        JSON Schema:
+        {schema}
+
+        ## Analysis Task
+        Compare these tables focusing on meaningful differences that could impact interpretation:
+
+        Table 1:
+        {table1}
+
+        Table 2:
+        {table2}
+
+        ## Output Requirements
+        Return a JSON object with exactly these fields:
+
+        1. **status**: Must be one of "SAME", "DIFFERENT", or "MISSING"
+        - "SAME": Tables are identical in structure and content
+        - "DIFFERENT": Tables have some similarities but also differences
+        - "MISSING": Tables have no common structure or significant overlap
+
+        2. **summary**: Array of strings (max 3 items), each under 15 words describing key differences
+
+        3. **details**: String with 2-3 sentences explaining the business impact of differences
+
+        4. **highlighted**: Object with "content" field showing differences marked with **text**
+
+        ## Output Format (JSON only)
+        Return exactly one JSON object with the following keys:
+
+        {{
+        "status": "SAME" | "DIFFERENT" | "MISSING",
+        "summary": [
+            "Concise bullet points of the key differences (1-3 bullets). Focus on what changed without detailed explanation."
+        ],
+        "details": "2-3 sentences explaining why these differences are meaningful, their potential impact, and how they alter the clause meaning.",
+        "highlighted": {{
+            "doc1_text": "TABLE 1 TEXT with **only differing parts** highlighted using **",
+            "doc2_text": "TABLE 2 TEXT with **only differing parts** highlighted using **"
+        }}
+        }}
+
+        Now analyze the provided tables and respond with valid JSON only.
         """

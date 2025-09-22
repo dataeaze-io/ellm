@@ -67,7 +67,7 @@ class Question(DZCommand):
             if not limit_allowed:
                     return jsonfied_response
                 
-            regulators = get_regulators(session)
+            regulators = get_regulators(session,cfg)
             logger.info("regulator_in_question_mode",regulators)
             rag = kwargs["rag"]
             

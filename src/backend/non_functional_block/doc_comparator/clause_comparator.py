@@ -349,20 +349,33 @@ class ClauseComparator:
         ]
         response = self.generator.generate_response(messages, feature="COMPARE_DOCUMENT")
         return response
-
+    
     def extract_similarity(self, text: str) -> str:
-        """
-        Extracts the similarity value from the provided text.
-        """
         try:
-            pattern = r'"similarity"\s*:\s*"?(\w+)"?'
-            match = re.search(pattern, text)
+            # Clean up possible markdown fences
+            clean = re.sub(r"^```(json)?", "", text.strip(), flags=re.IGNORECASE).strip()
+            clean = re.sub(r"```$", "", clean.strip()).strip()
+
+            # Try JSON parse
+            try:
+                data = json.loads(clean)
+                if "similarity" in data:
+                    return data["similarity"].upper()
+                if "Similarity" in data:
+                    return data["Similarity"].upper()
+            except json.JSONDecodeError:
+                pass  # fallback to regex if not strict JSON
+
+            # Regex fallback
+            pattern = r'"similarity"\s*:\s*"?([A-Za-z]+)"?'
+            match = re.search(pattern, clean, flags=re.IGNORECASE)
             if match:
-                return match.group(1)
-            return None
+                return match.group(1).upper().strip()
+
+            return "UNKNOWN"  # default instead of None (safer for downstream)
         except Exception as e:
             logger.bind(phase="application").error(f"extract_similarity Error: {e}")
-            return None
+            return "UNKNOWN"
 
     def gen_response_diff(self, prompt: str, doc1_text: str, doc2_text: str) -> str:
         """

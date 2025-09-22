@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List,Union
 
 class ChecklistActionItem(BaseModel):
     short_title: str = Field(
@@ -88,12 +88,11 @@ class HeaderSection(BaseModel):
     )
     
 class SummaryResponse(BaseModel):
-    summary: str = Field(
+    summary: Union[str, List[str]] = Field(
         ...,
         title="Summary",
-        description="A concise summary of the text, in one paragraph."
+        description="A concise summary (string or bullet-point list) of the text for compliance audit purposes."
     )
-    
 
 class KnowledgeGraph(BaseModel):
     document_type: str = Field(
