@@ -16,6 +16,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
   const [modalImage, setModalImage] = useState(null);
   const [doc1Filter, setDoc1Filter] = useState("ALL");
   const [doc2Filter, setDoc2Filter] = useState("ALL");
+  const [docFilter, setDocFilter] = useState("ALL");
   const [showDoc1Dropdown, setShowDoc1Dropdown] = useState(false);
   const [showDoc2Dropdown, setShowDoc2Dropdown] = useState(false);
 
@@ -38,7 +39,10 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     setDoc2Filter(event.target.value);
     setShowDoc1Dropdown(false); 
   };
-
+  const handleDocFilterChange = (e) => {
+    setDocFilter(e.target.value);
+    setShowDoc1Dropdown(false); 
+  };
 
   const toggleSection = (index) => {
     setExpandedSection((prevIndex) => (prevIndex === index ? null : index));
@@ -209,7 +213,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     />
     {showDoc1Dropdown && (
       <div className="dropdown-menu">
-        <select value={doc1Filter} onChange={handleDoc1FilterChange}>
+        <select value={docFilter} onChange={handleDocFilterChange}>
           <option value="ALL">All</option>
           <option value="clause">Clause</option>
           <option value="not a clause">Not a Clause</option>
@@ -279,13 +283,16 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {section.clauses
-                      ?.filter((clause) => 
-                        (!selectedFilter || clause.status === selectedFilter) && 
-                        (!sectionFilters[index] || clause.status === sectionFilters[index]) &&
-                        (doc1Filter === "ALL" || clause.doc1_clause_type?.toLowerCase() === doc1Filter.toLowerCase()) &&
-                        (doc2Filter === "ALL" || clause.doc2_clause_type?.toLowerCase() === doc2Filter.toLowerCase())
-                      )
+                  {section.clauses
+                        ?.filter((clause) => 
+                          (!selectedFilter || clause.status === selectedFilter) && 
+                          (!sectionFilters[index] || clause.status === sectionFilters[index]) &&
+                          (
+                            docFilter === "ALL" ||
+                            clause.doc1_clause_type?.toLowerCase() === docFilter.toLowerCase() ||
+                            clause.doc2_clause_type?.toLowerCase() === docFilter.toLowerCase()
+                          )
+                        )
                       .map((clause, clauseIndex) => (
                         <tr key={clauseIndex}>
                           <td>{clause.Id}</td>

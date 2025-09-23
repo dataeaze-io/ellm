@@ -74,6 +74,7 @@ import { BiSearchAlt } from "react-icons/bi";
 import { AiOutlineFileText } from "react-icons/ai";
 import Typo from "typo-js";
 
+
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
@@ -1429,7 +1430,8 @@ const selectedCircularRef = useRef(null);
     "List all the circulars from last year.",
     "/help",
     ...circularsuggetions,
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
     // '/info',
   ];
 
@@ -1467,7 +1469,8 @@ const selectedCircularRef = useRef(null);
     "/help",
     // '/info',
     "List all the circulars from last year.",
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
   ];
 
   const sebiSuggestions = [
@@ -1494,7 +1497,8 @@ const selectedCircularRef = useRef(null);
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     "List all the circulars from last year.",
     "/help",
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
     // '/info',
   ];
  
@@ -1512,71 +1516,106 @@ const selectedCircularRef = useRef(null);
     }
   }, [regulator]);
   
-  const handleInputChange = async (event) => {
-    let newText = event.target.value;
-    setInputText(newText);
-    
-    // if (dictionary) {
-    //   const words = newText.split(/\s+/);
-    //   const lastWord = words[words.length - 1];
+  // const handleInputChange = async (event) => {
+  //   let newText = event.target.value;
+  //   setInputText(newText);
+
+  //   let filtered = [];
   
-    //   if (lastWord && lastWord.length > 2) {
-    //     if (!dictionary.check(lastWord)) {
-    //       const suggestions = dictionary.suggest(lastWord, 5); // top 5
-    //       setMisspelledWord(lastWord);
-    //       setSpellingSuggestions(suggestions);
-    //     } else {
-    //       setSpellingSuggestions([]);
-    //     }
-    //   } else {
-    //     setSpellingSuggestions([]);
-    //   }
-    // }
+  //   const lowerText = newText.toLowerCase().trim();
+  
+  //   if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+  //     const keyword = lowerText.replace("/summary", "").trim();
+  
+  //     const fuse = new Fuse(
+  //       circularSuggestions.map(text => ({ text })),
+  //       {
+  //         keys: ['text'],
+  //         threshold: config.AutosuggestionThreshold,
+  //       }
+  //     );
+  
+  //     const results = fuse.search(keyword);
+  //     filtered = results.map(res => res.item.text);
+  //   }
+  
+  //   else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
+  //     const keyword = lowerText.replace("/question", "").trim();
+  
+  //     const fuse = new Fuse(
+  //       questionSuggestions.map(text => ({ text })),
+  //       {
+  //         keys: ['text'],
+  //         threshold: config.AutosuggestionThreshold,
+  //       }
+  //     );
+  
+  //     const results = fuse.search(keyword);
+  //     filtered = results.map(res => res.item.text);
+  //   }
+  
+  //   else {
+  //     filtered = filteredSuggestions.filter((suggestion) =>
+  //       suggestion.toLowerCase().includes(lowerText)
+  //     );
+  //   }
+  
+  //   setSuggestions(filtered);
+  //   setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
+  //   setChatPlaceholder(placeholderText);
+  // };
+ 
+
+const runSearch = useCallback(
+  debounce((text, setFiltered) => {
     let filtered = [];
-  
-    const lowerText = newText.toLowerCase().trim();
-  
+
+    const lowerText = text.toLowerCase().trim();
+
     if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
       const keyword = lowerText.replace("/summary", "").trim();
-  
+
       const fuse = new Fuse(
-        circularSuggestions.map(text => ({ text })),
-        {
-          keys: ['text'],
-          threshold: config.AutosuggestionThreshold,
-        }
+        circularSuggestions.map(t => ({ text: t })),
+        { keys: ["text"], threshold: config.AutosuggestionThreshold }
       );
-  
+
       const results = fuse.search(keyword);
-      filtered = results.map(res => res.item.text);
-    }
-  
+      filtered = results.map(r => r.item.text);
+    } 
     else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
       const keyword = lowerText.replace("/question", "").trim();
-  
+
       const fuse = new Fuse(
-        questionSuggestions.map(text => ({ text })),
-        {
-          keys: ['text'],
-          threshold: config.AutosuggestionThreshold,
-        }
+        questionSuggestions.map(t => ({ text: t })),
+        { keys: ["text"], threshold: config.AutosuggestionThreshold }
       );
-  
+
       const results = fuse.search(keyword);
-      filtered = results.map(res => res.item.text);
-    }
-  
+      filtered = results.map(r => r.item.text);
+    } 
     else {
-      filtered = filteredSuggestions.filter((suggestion) =>
-        suggestion.toLowerCase().includes(lowerText)
+      filtered = filteredSuggestions.filter((s) =>
+        s.toLowerCase().includes(lowerText)
       );
     }
-  
+
+    setFiltered(filtered);
+  }, 200),
+  [circularSuggestions, questionSuggestions, filteredSuggestions, config.AutosuggestionThreshold]
+);
+
+const handleInputChange = (event) => {
+  const newText = event.target.value;
+  setInputText(newText);
+
+  runSearch(newText, (filtered) => {
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
     setChatPlaceholder(placeholderText);
-  };
- 
+  });
+};
+
   useEffect(() => {
     const fetchQuestions = async () => {
       try {
@@ -4191,6 +4230,10 @@ const handleSendMessage = async (message = null) => {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
         } else if (textToSend.toLowerCase().includes("/summary")) {
             textToSend = textToSend.replace(/\/summary/gi, "/circular");
+            const parts = originalMessage.split(" ");
+            if (parts.length > 1) {
+                selectedCircularRef.current = parts.slice(1).join(" ").trim();
+            }
         }
 
         setUserMessage(originalMessage);
@@ -7072,6 +7115,7 @@ const handleChatHistoryClick = async (index) => {
                         setResponseData([]);
                         setMessages([]);
                         setChatPlaceholder(placeholderText);
+                        setQAContext(`${regulator} all documents`);
                       }}
                     >
                       Clear Chat
