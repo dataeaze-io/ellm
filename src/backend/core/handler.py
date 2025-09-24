@@ -31,8 +31,11 @@ def generator_handler(
     """
     try:
         billing_guard = get_billing_decorator(config)
-        generator_config = dict(config["QUESTION_ANSWERING"])
-        
+        if "GENERATOR" in config:
+            generator_config = dict(config["GENERATOR"])    
+        else:
+            generator_config = dict(config["QUESTION_ANSWERING"])
+
 
         generator_name = "Dz" + str(generator_config["MODEL_API"])
         full_import_path = \
