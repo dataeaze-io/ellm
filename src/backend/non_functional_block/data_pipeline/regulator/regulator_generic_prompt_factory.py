@@ -81,6 +81,11 @@ class RegulatorPromptFactory(DzPromptFactory):
             input_variables=["context"],
             template= "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are an expert at creating an auditor's checklist from a given text of a regulatory compliance document<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n### TEXT:\n{context}<|eot_id|>"
             )
+        
+        self.json_correction_prompt_regllm = PromptTemplate(
+            input_variables=["invalid_json"],
+            template="<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nYou are an expert at identifying and correcting JSON validation errors in regulatory document data. Your task is to fix JSON parsing errors including unescaped newline characters, missing quotes around annexure references, inconsistent formatting, corrupted text, and other JSON validation issues. Return only the corrected valid JSON data.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n### TASK: Correct the following invalid JSON data\n\n### INVALID JSON:\n{invalid_json}\n\n### INSTRUCTIONS:\nPlease identify and fix all issues in the above JSON data including:\n- Text truncation/corruption\n- Missing spaces in text  \n- Missing quotes around references\n- Unescaped newline characters\n- Formatting and structural issues\n- Any other JSON validation problems\n\nReturn only the corrected JSON data.<|eot_id|>"
+        )
 
         self.create_checklist_prompt_version1 = PromptTemplate(
                     input_variables=["context", "schema"],
@@ -699,6 +704,6 @@ class RegulatorPromptFactory(DzPromptFactory):
             self.create_checklist_prompt = self.create_checklist_prompt_version2
         
         return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt, "join_summary_prompt":self.join_summary_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt,"checklist_creation_system_prompt": self.checklist_creation_system_prompt, "create_checklist_prompt_regllm": self.create_checklist_prompt_regllm, "circular_checklist_prompt": self.circular_checklist_prompt, "circular_checklist_prompt_regllm": self.circular_checklist_prompt_regllm, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "span_prompt_regllm": self.span_prompt_regllm, "action_steps_prompt":self.action_steps_prompt,"action_steps_prompt_regllm": self.action_steps_prompt_regllm, "action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt,"checklist_creation_system_prompt": self.checklist_creation_system_prompt, "create_checklist_prompt_regllm": self.create_checklist_prompt_regllm, "circular_checklist_prompt": self.circular_checklist_prompt, "circular_checklist_prompt_regllm": self.circular_checklist_prompt_regllm, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "span_prompt_regllm": self.span_prompt_regllm, "action_steps_prompt":self.action_steps_prompt,"json_correction_prmpt_regllm":self.json_correction_prompt_regllm,"action_steps_prompt_regllm": self.action_steps_prompt_regllm, "action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }

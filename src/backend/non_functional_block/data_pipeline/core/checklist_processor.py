@@ -10,6 +10,7 @@ from src.backend.non_functional_block.data_pipeline.utils.logging_config import 
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklistTextSpan, StepChecklist
 from pydantic import ValidationError
 from tqdm import tqdm
+from src.backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_factory import RegulatorPromptFactory
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, config, text_db = None, save_directory=None, chunk_size=1):
@@ -19,6 +20,9 @@ class ChecklistProcessor:
         self.directory_path = save_directory
         self.system_prompt = system_prompt
         self.chunk_size = chunk_size
+        prompt_factory = RegulatorPromptFactory()
+        prompts = prompt_factory.get_prompts(self.config)
+        self.json_correction_prompt_regllm = prompts["textdb"]["json_correction_prmpt_regllm"]
 
     @trace_datapipeline(phase="data_ingestion")
     def divide_chunks(self, lst, n):
@@ -63,6 +67,32 @@ class ChecklistProcessor:
                 return sec['text']
         return ""
 
+    def attempt_json_correction(self, invalid_json_str):
+        """Attempt to correct invalid JSON using the model."""
+        try:
+            # Handle None or empty input
+            if invalid_json_str is None or invalid_json_str.strip() == "":
+                logger.bind(phase="data_ingestion").info("Cannot correct None or empty JSON")
+                return None, False
+                
+            correction_prompt = self.json_correction_prompt_regllm.format(invalid_json=invalid_json_str)
+            corrected_response = self.llm.generate_response(correction_prompt)
+            corrected_json = self.extract_json(corrected_response)
+            
+            # Check if corrected response is valid
+            if corrected_json is None or corrected_json.strip() == "":
+                logger.bind(phase="data_ingestion").info("JSON correction returned empty response")
+                return None, False
+            
+            # Try to parse the corrected JSON
+            corrected_data = json.loads(corrected_json)
+            logger.bind(phase="data_ingestion").info(f"JSON correction successful")
+            return corrected_data, True
+            
+        except Exception as correction_err:
+            logger.bind(phase="data_ingestion").error(f"JSON correction failed: {correction_err}")
+            return None, False
+            
     def process_checklist_item(self, check_item, section_text, span_prompt, action_steps_prompt):
         """Process a single checklist item to extract spans and steps."""
         if self.config['PLATFORM'] == 'ON_PREMISE':
@@ -82,29 +112,42 @@ class ChecklistProcessor:
                                 ("human", final_steps_prompt),
                             ]
 
+                # Initialize span_results_chunk to None
+                span_results_chunk = None
+                
                 try:
                     span_response = self.llm.generate_response(final_span_prompt)
                     span_response = self.extract_json(span_response)
-                    print("RESPONSE:", span_response)
+                    logger.bind(phase="data_ingestion").info("RESPONSE:", span_response)
+                    
+                    # Check if span_response is None or empty before JSON parsing
+                    if span_response is None or (isinstance(span_response, str) and span_response.strip() == ""):
+                        logger.bind(phase="data_ingestion").info("Empty or None span response from model, skipping this chunk")
+                        continue
+                    
                     try:
                         span_results_chunk = json.loads(span_response)
                     except Exception as err:
-                        print(f"JSON decode error: {err}", flush=True)
-                        print(f"Problematic JSON: {span_response}", flush=True)
-                        span_results_chunk = {
-                            "checklist": [
-                                {"short_title": item["short_title"], "text_span": "Couldn't extract span due to JSON parsing error"}
-                                for item in chunk
-                            ]
-                        }
+                        logger.bind(phase="data_ingestion").error(f"JSON decode error: {err}")
+                        logger.bind(phase="data_ingestion").error(f"Problematic JSON: {span_response}")
+                        
+                        # Attempt JSON correction using the model
+                        corrected_data, correction_success = self.attempt_json_correction(span_response)
+                        
+                        if correction_success:
+                            span_results_chunk = corrected_data
+                            logger.bind(phase="data_ingestion").info("Successfully corrected JSON using model")
+                        else:
+                            logger.bind(phase="data_ingestion").info("JSON correction failed, skipping this chunk")
+                            continue  # Skip this chunk entirely
 
                 except RetryError as retry_exc:
                     # Check if the RetryError was caused by a ValueError related to the content filter
                     cause = retry_exc.last_attempt.exception()
                     if isinstance(cause, ValueError) and "content filter" in str(cause):
             
-                        print("Content filter triggered, assigning default 'Couldn't extract span message.")
-                        # Manually construct steps_results_chunk to match the checklist structure
+                        logger.bind(phase="data_ingestion").info("Content filter triggered, assigning default 'Couldn't extract span message.")
+                        # Manually construct span_results_chunk to match the checklist structure
                         span_results_chunk = {
                             "checklist": [
                                 {"short_title": item["short_title"], "text_span": "Couldn't extract span due to content filter"}
@@ -115,11 +158,11 @@ class ChecklistProcessor:
                         raise
 
                 except ValueError as value_err:
-                    # Check if the RetryError was caused by a ValueError related to the content filter
+                    # Check if the ValueError was caused by content filter
                     if "content filter" in str(value_err):
             
-                        print("Content filter triggered, assigning default 'Couldn't extract span message.")
-                        # Manually construct steps_results_chunk to match the checklist structure
+                        logger.bind(phase="data_ingestion").error("Content filter triggered, assigning default 'Couldn't extract span message.")
+                        # Manually construct span_results_chunk to match the checklist structure
                         span_results_chunk = {
                             "checklist": [
                                 {"short_title": item["short_title"], "text_span": "Couldn't extract span due to content filter"}
@@ -129,18 +172,56 @@ class ChecklistProcessor:
                     else:
                         raise
             
-                span_results["checklist"].extend(span_results_chunk['checklist'])
+                # Only extend if span_results_chunk is valid and has 'checklist' key
+                if span_results_chunk is not None and 'checklist' in span_results_chunk:
+                    span_results["checklist"].extend(span_results_chunk['checklist'])
+                else:
+                    logger.bind(phase="data_ingestion").info("span_results_chunk is None or missing 'checklist' key, skipping chunk")
+                    continue
 
+                # Initialize steps_results_chunk to None
+                steps_results_chunk = None
+                
                 try:
                     steps_response = self.llm.generate_response(system_final_steps_prompt)
-                    # print("RESPONSE:", steps_response)
-                    steps_results_chunk = json.loads(self.extract_json(steps_response))
+                    steps_response_json = self.extract_json(steps_response)
+                    
+                    # Check if steps_response_json is None or empty
+                    if steps_response_json is None or (isinstance(steps_response_json, str) and steps_response_json.strip() == ""):
+                        logger.bind(phase="data_ingestion").info("Empty or None steps response from model, using default")
+                        steps_results_chunk = {
+                            "checklist": [
+                                {"short_title": item["short_title"], "steps_required": "Couldn't extract steps due to empty response"}
+                                for item in chunk
+                            ]
+                        }
+                    else:
+                        try:
+                            steps_results_chunk = json.loads(steps_response_json)
+                        except Exception as e:
+                            logger.bind(phase="data_ingestion").info(f"Steps JSON decode error: {str(e)}")
+                            logger.bind(phase="data_ingestion").info(f"Problematic Steps JSON: {steps_response_json}")
+                            
+                            # Attempt JSON correction using the model
+                            corrected_data, correction_success = self.attempt_json_correction(steps_response_json)
+                            
+                            if correction_success:
+                                steps_results_chunk = corrected_data
+                                logger.bind(phase="data_ingestion").info("Successfully corrected steps JSON using model")
+                            else:
+                                logger.bind(phase="data_ingestion").info("Steps JSON correction failed, using default")
+                                steps_results_chunk = {
+                                    "checklist": [
+                                        {"short_title": item["short_title"], "steps_required": "Couldn't extract steps due to JSON error"}
+                                        for item in chunk
+                                    ]
+                                }
+                            
                 except Exception as e:
-
-                    print(f"Problematic JSON: {steps_results_chunk}", flush=True)
+                    logger.bind(phase="data_ingestion").info(f"Steps extraction error: {str(e)}")
                     steps_results_chunk = {
                         "checklist": [
-                            {"short_title": item["short_title"], "steps_required": "Couldn't extract steps due to content filter"}
+                            {"short_title": item["short_title"], "steps_required": "Couldn't extract steps due to error"}
                             for item in chunk
                         ]
                     }
@@ -148,7 +229,7 @@ class ChecklistProcessor:
                     #     raise
 
                 except ValueError as value_err:
-                    # Check if the RetryError was caused by a ValueError related to the content filter
+                    # Check if the ValueError was caused by content filter
                     if "content filter" in str(value_err):
             
                         print("Content filter triggered, assigning default 'Couldn't extract steps' message.")
@@ -162,7 +243,9 @@ class ChecklistProcessor:
                     else:
                         raise
 
-                steps_results["checklist"].extend(steps_results_chunk['checklist'])
+                # Only extend if steps_results_chunk is valid and has 'checklist' key
+                if steps_results_chunk is not None and 'checklist' in steps_results_chunk:
+                    steps_results["checklist"].extend(steps_results_chunk['checklist'])
 
             return span_results, steps_results
         else:

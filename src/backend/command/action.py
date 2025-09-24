@@ -10,7 +10,7 @@ from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
 from src.backend.utils.db_ingestion_status import handle_textdb_failure
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+import copy
 logger = logger.bind(phase="application")
 
 class Action(DZCommand):
@@ -52,6 +52,30 @@ class Action(DZCommand):
             return date_obj.strftime("%d-%m-%Y")
         except Exception:
             return date_str
+    
+    def clean_checklist(self, checklist_data):
+        """
+        Clean checklist by removing entries where action_item is empty
+        
+        Args:
+            checklist_data: The checklist data structure containing chapters and checklist items
+            
+        Returns:
+            Cleaned checklist with empty action_item entries removed
+        """
+        
+        # Create a deep copy to avoid modifying the original data
+        cleaned_checklist = copy.deepcopy(checklist_data)
+        
+        # Iterate through each chapter in the checklist
+        for chapter in cleaned_checklist:
+            if 'checklist' in chapter and isinstance(chapter['checklist'], list):
+                # Filter out items where action_item is empty list
+                chapter['checklist'] = [
+                    item for item in chapter['checklist'] 
+                    if not (isinstance(item.get('action_item'), list) and len(item.get('action_item', [])) == 0)
+                ]
+        return cleaned_checklist
 
     @access_required()
     @trace
@@ -141,7 +165,9 @@ class Action(DZCommand):
             checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
-            return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date, document_id))
+            cleaned_checklist = self.clean_checklist(checklist)
+
+            return self.response_jsonify((cleaned_checklist, title, pdf_path, checklist_creation_date, document_id))
         
         except Exception as e:
             logger.error(f"Exception in action command: {e}", exc_info=True)
