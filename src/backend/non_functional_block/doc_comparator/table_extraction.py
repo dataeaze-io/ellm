@@ -441,7 +441,6 @@ class TableExtract:
                     page1 = 1 if not page_list1 else page_list1[0]
                     page2 = page_list2[t['tableIndex']] if t['tableIndex'] < len(page_list2) else 1
                     page_pairs.append((page1, page2))
-                    valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], json_extracted_tables2_idx[idx2]))
 
             # Step 4: Add NEW tables (present only in doc2)
             matched_doc2_indices = {pair[1]['tableIndex'] for pair in table_json_pairs if isinstance(pair[1], dict)}
