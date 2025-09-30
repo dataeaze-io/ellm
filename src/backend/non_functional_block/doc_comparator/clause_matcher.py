@@ -30,18 +30,25 @@ class ClauseMatcher:
         if not isinstance(text, str):
             text = str(text)
         
+        # Remove bullet points and special characters at the start
+        text = re.sub(r'^[·•\-\*\s]+', '', text)
+        
         # Convert to lowercase
         text = text.lower()
-        # Add space between camel-case words (e.g., "ClosureProcess" -> "Closure Process")
+        
+        # Add space between camel-case words
         text = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', text)
-        # Remove spaces entirely for cases like "abcd abvdg" and "abcdabvdg" to match
-        text = re.sub(r'\s+', '', text)  # Remove all spaces
+        
+        # Replace multiple spaces with single space (DON'T remove all spaces)
+        text = re.sub(r'\s+', ' ', text)
+        
         return text.strip()
     
     def get_clause_text(self, clause):
         """
         Converts a clause into a single string, with robust handling of different input types.
         If the input is a dictionary, it extracts the value of the 'clause' key.
+        Placeholders like 'No text provided...' are normalized to empty string.
         """
         if isinstance(clause, dict):
             return clause.get("clause", "")
@@ -110,8 +117,9 @@ class ClauseMatcher:
         non_clause_doc1_data = [item for item in doc1_data_clause if item.get("type") != "clause"]
         non_clause_doc2_data = [item for item in doc2_data_clause if item.get("type") != "clause"]
                 
-        doc1_clauses = [item["clause"] for item in doc1_data]
-        doc2_clauses = [item["clause"] for item in doc2_data]
+        # doc1_clauses = [item["clause"] for item in 
+        doc1_clauses = [item.get("clause", "") or "" for item in doc1_data]
+        doc2_clauses = [item.get("clause", "") or "" for item in doc2_data]
         doc1_headings = [item["header"] for item in doc1_data]
         clause_ids = [item["id"] for item in doc1_data]
         
@@ -315,12 +323,7 @@ class ClauseMatcher:
         Matches doc1 clauses with doc2 clauses using vector similarity search.
         Added debug logging to trace data.
         """
-        if len(doc1_clauses) > 0:
-            print("DEBUG: Sample doc1 clause:", doc1_clauses[0])
-        if len(doc2_clauses) > 0:
-            print("DEBUG: Sample doc2 clause:", doc2_clauses[0])
             
-        # Check for empty input early to avoid later errors.
         if not doc1_clauses or not doc2_clauses:
             empty_df = pd.DataFrame(columns=[
                 'doc1', 'doc2', 'Heading', "doc2_page_num", "doc2_bb",
