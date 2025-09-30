@@ -155,7 +155,7 @@ class TableExtract:
         table_text1 = [" ".join(table_data_list1[i]['cells']) for i in range(len(table_data_list1))]
         table_text2 = [" ".join(table_data_list2[i]['cells']) for i in range(len(table_data_list2))]
        
-        match_array_thresholded1, max_match_scores1 = self.get_best_match_levenshtein(table_text1, table_text2,threshold=0.2)
+        match_array_thresholded1, max_match_scores1 = self.get_best_match_levenshtein(table_text1, table_text2,threshold=0.3)
         # match_array_thresholded2, max_match_scores2 = get_best_match_cosine(embedding2, embedding1, threshold=0.5)        
         
         table_json_pairs = [
@@ -211,26 +211,26 @@ class TableExtract:
                 print("Error: Empty response from AI model", flush=True)
                 return "Error", ["Empty response from AI model"]
             
-            # Clean and parse the response
-            cleaned_json = self._clean_json_response(response_content)
-            
-            if not cleaned_json:
-                print("Error: Could not extract valid JSON from response", flush=True)
-                return "Error", ["Invalid JSON response format"]
-            
-            # Parse JSON
-            try:
-                response_json = json.loads(cleaned_json)
-            except json.JSONDecodeError as e:
-                print(f"JSON parsing error: {e}", flush=True)
-                return "Error", [f"JSON parsing failed: {str(e)}"]
-            
-            # Extract basic fields
-            status = response_json.get('status', 'Error')
-            summary = response_json.get('summary', [])
-            details = response_json.get('details', '')
-            highlighted = response_json.get('highlighted', {})
-            
+            response_json = self.safe_parse_json(
+            response_content, 
+            retry_fn=self._retry_table_diff, 
+            doc1=json_extracted_tables1, 
+            doc2=json_extracted_tables2
+            )
+
+            if not response_json:
+                # If still invalid after retry, treat as DIFFERENT with fallback
+                return "DIFFERENT", {
+                    "summary": ["Model failed to return valid JSON"],
+                    "details": "Defaulted to DIFFERENT after retry.",
+                    "highlighted": {}
+                }
+
+            status = response_json["status"]
+            summary = response_json.get("summary", [])
+            details = response_json.get("details", "")
+            highlighted = response_json.get("highlighted", {})
+   
             # Ensure summary is a list
             if not isinstance(summary, list):
                 summary = [str(summary)] if summary else []
@@ -405,15 +405,41 @@ class TableExtract:
             bounding_boxes2_list = [bounding_boxes2.get(f"table_{i+1}") for i in range(len(table_data2))]
 
             # Step 3: Build valid pairs from matches
-            valid_table_json_pairs, bbox_pairs, page_pairs = [], [], []
+            # Step 3: Build valid pairs from matches - FIXED VERSION
+            valid_table_json_pairs = []
+            bbox_pairs = []
+            page_pairs = []
+
+            # Track which doc2 indices have been matched
+            matched_doc2_indices = set()
+            
+       
+            # First pass: Add matched pairs and MISSING tables
             for idx1, idx2 in enumerate(match_array_thresholded1):
                 if idx2 == -1:
+                    # This doc1 table has no match - mark as MISSING
                     valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], "MISSING"))
-                    continue
-                if idx1 < len(bounding_boxes1_list) and idx2 < len(bounding_boxes2_list):
-                    bbox_pairs.append((bounding_boxes1_list[idx1], bounding_boxes2_list[idx2]))
+                    bbox_pairs.append((bounding_boxes1_list[idx1], None))
                     page1 = page_list1[idx1] if idx1 < len(page_list1) else 1
-                    page2 = page_list2[idx2] if idx2 < len(page_list2) else 1
+                    page_pairs.append((page1, 1))
+                else:
+                    # This is a valid match
+                    matched_doc2_indices.add(idx2)
+                    if idx1 < len(bounding_boxes1_list) and idx2 < len(bounding_boxes2_list):
+                        valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], json_extracted_tables2_idx[idx2]))
+                        bbox_pairs.append((bounding_boxes1_list[idx1], bounding_boxes2_list[idx2]))
+                        page1 = page_list1[idx1] if idx1 < len(page_list1) else 1
+                        page2 = page_list2[idx2] if idx2 < len(page_list2) else 1
+                        page_pairs.append((page1, page2))
+
+            # Second pass: Add NEW tables (doc2 tables that weren't matched)
+            for idx2 in range(len(json_extracted_tables2_idx)):
+                if idx2 not in matched_doc2_indices:
+                    t = json_extracted_tables2_idx[idx2]
+                    valid_table_json_pairs.append(("NEW", t))
+                    bbox_pairs.append((None, bounding_boxes2_list[t['tableIndex']]))
+                    page1 = 1 if not page_list1 else page_list1[0]
+                    page2 = page_list2[t['tableIndex']] if t['tableIndex'] < len(page_list2) else 1
                     page_pairs.append((page1, page2))
                     valid_table_json_pairs.append((json_extracted_tables1_idx[idx1], json_extracted_tables2_idx[idx2]))
 
@@ -464,6 +490,17 @@ class TableExtract:
                     diff = {"summary": ["New table found in document 2"],
                             "details": "Appears only in document 2.",
                             "highlighted": {"content": ""}}
+                elif not table_pair[0] or table_pair[0] == {}:
+                    status = "NEW"
+                    diff = {"summary": ["New table found in document 2"],
+                            "details": "Appears only in document 2 (Doc1 had no table).",
+                            "highlighted": {"content": ""}}
+
+                elif not table_pair[1] or table_pair[1] == {}:
+                    status = "MISSING"
+                    diff = {"summary": ["Table missing in document 2"],
+                            "details": "Appears only in document 1 (Doc2 had no table).",
+                            "highlighted": {"content": ""}}
                 else:
                     status, diff = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
 
@@ -507,3 +544,65 @@ class TableExtract:
         max_match_scores: np.array = np.array([arr[i, match_arr[i]] for i in range(arr.shape[0])])
         match_arr_thresholded: np.array = np.where(max_match_scores == 0, -1, match_arr)
         return match_arr_thresholded, max_match_scores
+    
+    def safe_parse_json(self, response_content: str, retry_fn=None, doc1=None, doc2=None) -> dict:
+        """
+        Robust JSON extractor and normalizer for table comparison responses.
+        If parsing fails, retries with stricter prompt instead of forcing DIFFERENT.
+        """
+        try:
+            cleaned = self._clean_json_response(response_content)
+
+            if not cleaned:
+                if retry_fn and doc1 and doc2:
+                    retry_response = retry_fn(doc1, doc2, strict=True)
+                    return self.safe_parse_json(retry_response)  # retry once
+                return None  # fail hard, caller decides
+
+            try:
+                data = json.loads(cleaned)
+            except json.JSONDecodeError:
+                import re
+                match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+                if match:
+                    data = json.loads(match.group(0))
+                else:
+                    if retry_fn and doc1 and doc2:
+                        retry_response = retry_fn(doc1, doc2, strict=True)
+                        return self.safe_parse_json(retry_response)
+                    return None
+
+            # Normalize keys
+            normalized = {k.lower(): v for k, v in data.items()}
+
+            # Status must be explicitly provided by model
+            status = normalized.get("status") or normalized.get("similarity")
+            if not status:
+                return None  # force retry/failure
+
+            status = str(status).upper().strip()
+            if status not in ["SAME", "DIFFERENT", "MISSING"]:
+                return None  # force retry/failure
+
+            return {
+                "status": status,
+                "summary": normalized.get("summary", []),
+                "details": normalized.get("details", ""),
+                "highlighted": normalized.get("highlighted", {})
+            }
+
+        except Exception:
+            return None
+
+
+    def _retry_table_diff(self, table1, table2, strict=False):
+        schema = json.dumps(TableComparisonResponse.model_json_schema(), indent=2)
+        retry_prompt = self.prompt.extract_table_content_difference_for_single_table_user_prompt
+        if strict:
+            retry_prompt += "\n⚠️ IMPORTANT: Return valid JSON ONLY. Do not include text outside JSON."
+        messages = [
+            {"role": "system", "content": self.prompt.extract_table_content_difference_for_single_table_system_prompt},
+            {"role": "user", "content": retry_prompt.format(schema=schema, table1=str(table1), table2=str(table2))}
+        ]
+        return self.generator.generate_response(messages, feature="COMPARE_DOCUMENT")
+   
