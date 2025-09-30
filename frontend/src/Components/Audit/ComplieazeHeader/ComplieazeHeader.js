@@ -50,14 +50,7 @@ const UserProfileDropdown = () => {
 
   const handleUserOptionClick = async (option) => {
     switch (option) {
-      case 'Prompt':
-        window.location.href = config.CHAT_PAGE;
-        break;
 
-      case 'Admin':
-        window.location.href = config.ADMIN_PAGE;
-        break;
-      
       case 'Logout':
         try {
           const authTypeResponse = await fetch(config.LOGOUT_API, {
@@ -91,6 +84,14 @@ const UserProfileDropdown = () => {
         } catch (error) {
           console.error('There was an error logging out', error);
         }
+        break;
+
+      case 'Prompt':
+        window.location.href = config.CHAT_PAGE;
+        break;
+  
+      case 'Admin':
+        window.location.href = config.ADMIN_PAGE;
         break;
   
 
