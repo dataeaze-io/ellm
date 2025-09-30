@@ -36,6 +36,10 @@ USER_INFO = ""
 REDIRECT_URI = ""
 ERROR_REDIRECT_URI = ""
 
+[COMPRESSION]
+ENABLE = false
+TOKEN_THRESHOLD = 15000
+
 [SMTP]
 SMTP_EMAIL = ""         
 SMTP_HOST = ""    
@@ -114,6 +118,28 @@ EMAIL_SMTP_PORT = ""
 EMAIL_SMTP_SERVER = ""
 
 EMAIL_USER = ""
+
+[RESPONSE_HANDLING]
+NO_INFO_INDICATORS = [
+    "no compliance information related to your query was found",
+    "no information related to your query",
+    "no documents",
+    "no relevant information was found",
+    "not mentioned in the provided context",
+    "documents do not provide"
+]
+
+INSUFFICIENT_INDICATORS = [
+    "i apologize, but i was unable",
+    "i cannot answer",
+    "i do not have enough information",
+    "insufficient information",
+    "the provided context does not contain enough"
+]
+
+NO_INFO_MESSAGE = """Based on the available regulatory documents in our database (circulars, master circulars, guidelines, and operational directives), no directly relevant information addressing your specific query was found. Your question may pertain to areas outside the scope of our current document repository. Please feel free to rephrase your query or contact our support team for further assistance."""
+
+INSUFFICIENT_MESSAGE = """I apologize, but I was unable to generate a satisfactory response based on the available documents. Please try rephrasing your question or providing more specific details to help refine the search."""
 
 [TEMPLATES]
 CHAT_TEMPLATE = """"""
