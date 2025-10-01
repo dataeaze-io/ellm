@@ -111,7 +111,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
                 all_results.append(i)
 
         if len(self.vectordb_list) > 1:
-            sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
+            sorted_results = sorted(all_results , key=lambda x: (-x[1], x[0].get("metadata", {}).get("id", "")))
             # sorted_results
             if not browse:
                 selected_results = sorted_results[0:k]
