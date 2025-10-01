@@ -488,8 +488,14 @@ class DZCompliEazeChatBot(DzChatBot):
 
             
     def get_questions(self):
-        query = """ select question from questions;"""
-        result = self.text_db.execute_query(query)
+        if self.session.get("topics") and len(self.session["topics"]) > 0:
+            regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
+        else:
+            regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
+        placeholders = ",".join([f":reg{i}" for i in range(len(regulator_list))])
+        query = f"""SELECT question, regulator FROM questions WHERE regulator IN ({placeholders});"""
+        params = {f"reg{i}": reg for i, reg in enumerate(regulator_list)}
+        result = self.text_db.execute_query(query, params)
         return jsonify(result)
 
     def get_perplexity_domain(self):
