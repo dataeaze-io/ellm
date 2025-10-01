@@ -12,6 +12,7 @@ import { readString } from "react-papaparse";
 import { faVolumeUp } from "@fortawesome/free-solid-svg-icons";
 import { faMicrophone } from "@fortawesome/free-solid-svg-icons";
 import { faCircleNotch } from "@fortawesome/free-solid-svg-icons";
+import { FaRegUser } from "react-icons/fa6";
 import { useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
@@ -6053,7 +6054,7 @@ const handleChatHistoryClick = async (index) => {
       <div key="first-row" className="row">
         {firstRow}
         <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
-          {showMore ? "Less..." : "More..."}
+          {showMore ? "less..." : "more..."}
         </button>
       </div>
     );
@@ -6513,7 +6514,8 @@ const handleChatHistoryClick = async (index) => {
                         >
                           {message.isUser ? (
                             <div className="user-icon">
-                              <img src="/account_circle.png" alt="User" />
+                              {/* <img src="/account_circle.png" alt="User" /> */}
+                              <FaRegUser />
                             </div>
                           ) : (
                             <div className="bot-icon">
