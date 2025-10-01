@@ -372,9 +372,12 @@ class Comparedoc(DZCommand):
                 .drop(columns=[doc1_col])      # tidy up helper col
             )
         else:
-            # Fall back: make a synthetic ID
-            df12[clause_id_col] = df12.index
+            # Fall back: make a synthetic ID - ENSURE IT'S A STRING
+            df12[clause_id_col] = df12.index.astype(str)
 
+        # CRITICAL: Ensure clause_id is always string type for consistency
+        df12[clause_id_col] = df12[clause_id_col].astype(str)
+        
         return df12, df_exact_matching
     
     def _get_subscription_handler(self):
@@ -445,7 +448,15 @@ class Comparedoc(DZCommand):
                 )
        
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
-            df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
+            if 'clause_id' in df12.columns:
+                df12['clause_id'] = df12['clause_id'].astype(str)
+            # Sort by clause_id (now all strings)
+            try:
+                df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
+            except Exception as e:
+                logging.error(f"Error sorting by clause_id: {e}")
+                logging.error(f"clause_id unique types: {df12['clause_id'].apply(type).unique()}")
+                raise
             final_df = self.sort_by_page_then_clause(df12)        
             final_df = self.mark_clause_when_section_matches(final_df)
             doc1_pages_structured = self.get_page_structure(doc1_image_paths,doc1_page_dimensions)
@@ -490,32 +501,53 @@ class Comparedoc(DZCommand):
         """
 
         # If doc1_page_num is missing, use doc2_page_num, else doc1_page_num.
-        # You can adjust this logic to your specific needs.
         df['page_num'] = df.apply(
-            lambda row: row['doc1_page_num'] if pd.notna(row['doc1_page_num']) else row['doc2_page_num'], 
+            lambda row: row['doc1_page_num'] if pd.notna(row['doc1_page_num']) and str(row['doc1_page_num']).strip() != '' 
+                        else row['doc2_page_num'], 
             axis=1
         )
-        df['page_num'] = pd.to_numeric(df['page_num'], errors='coerce').fillna(9999999)
+        
+        # Convert to numeric, handling both strings and numbers
+        def safe_numeric_conversion(val):
+            if pd.isna(val) or val == '' or val is None:
+                return 9999999
+            try:
+                return float(val)
+            except (ValueError, TypeError):
+                return 9999999
+        
+        df['page_num'] = df['page_num'].apply(safe_numeric_conversion)
 
         # Create a helper column: 0 if doc1_clause is present/non-empty, else 1
         df['doc1_clause_presence'] = df['doc1_clause'].apply(
             lambda x: 0 if isinstance(x, str) and x.strip() else 1
         )
 
-        # If clause_id is non-numeric or missing, treat it as large so it ends up last
+        # Convert clause_id to numeric for sorting
         def convert_clause_id(val):
-            # If val looks like 'clause_12', parse out the number
-            if isinstance(val, str) and val.lower().startswith("clause_"):
-                num_part = val.split("clause_")[-1]
-                try:
-                    return float(num_part)
-                except ValueError:  # Catch only conversion errors
-                    return float('inf')
+            if pd.isna(val) or val == '' or val is None:
+                return float('inf')
+                
+            # If val looks like 'clause_12' or 'table_5', parse out the number
+            if isinstance(val, str):
+                # Try to extract number from patterns like 'clause_12' or 'table_5'
+                if val.lower().startswith("clause_"):
+                    num_part = val.split("clause_")[-1]
+                    try:
+                        return float(num_part)
+                    except (ValueError, TypeError):
+                        return float('inf')
+                elif val.lower().startswith("table_"):
+                    num_part = val.split("table_")[-1]
+                    try:
+                        return float(num_part)
+                    except (ValueError, TypeError):
+                        return float('inf')
 
-            # If it's already numeric or convertible, return float
+            # If it's already numeric or directly convertible, return float
             try:
                 return float(val)
-            except ValueError:  # Catch only conversion errors
+            except (ValueError, TypeError):
                 return float('inf')
         
         df['clause_id_numeric'] = df['clause_id'].apply(convert_clause_id)
@@ -526,7 +558,7 @@ class Comparedoc(DZCommand):
             ascending=[True, True, True]
         ).reset_index(drop=True)
 
-        # Cleanup helper columns if needed
+        # Cleanup helper columns
         df.drop(columns=['page_num', 'doc1_clause_presence', 'clause_id_numeric'], inplace=True, errors='ignore')
 
         return df
@@ -559,47 +591,45 @@ class Comparedoc(DZCommand):
      
     @trace           
     def insert_processed_table_in_final_df(self: "Comparedoc", input_df, extracted_tables, doc1_table_placeholder_in_para_list):
-        # Insert extracted table images into final_df.
-        # Expected columns include:
-        #   'doc1_clause', 'doc2_clause', 'status', 'Difference', 'bullets',
-        #   'score', 'highlights', 'doc1_image', 'doc2_image'
-        
         rows_list = []
-        comparison_index = 0
-        last_row = None
-        # First, add all original rows, initializing the image columns.
+        
+        # Add all original rows with initialized image columns
         for index, row in input_df.iterrows():
-            new_row = row.copy()  # avoid in-place modification
+            new_row = row.to_dict()  # Convert Series to dict
             new_row["doc1_image"] = " "
             new_row["doc2_image"] = " "
-            # Convert to dictionary to ensure consistency
             rows_list.append(new_row)
-            last_row = new_row
-            
-         # Create a default empty row if input_df was empty
-        if last_row is None:
-            # Create a default row with appropriate columns
-            default_columns = ["doc1_clause", "doc2_clause", "status", "summary", 
-                            "details", "score", "doc1_image", "doc2_image",
-                            "doc1_page_num", "doc2_page_num", "section_name", 
-                            "clause_id", "highlighted_doc1", "highlighted_doc2"]
-            last_row = {col: "" for col in default_columns}
-
-        # Process each extracted table with the new response format
+        
+        # Define all expected columns to ensure consistency
+        default_columns = {
+            "doc1_clause": "",
+            "doc2_clause": "",
+            "status": "",
+            "summary": [],
+            "details": "",
+            "score": "",
+            "doc1_image": "",
+            "doc2_image": "",
+            "doc1_page_num": "",
+            "doc2_page_num": "",
+            "section_name": "",
+            "clause_id": "",
+            "highlighted_doc1": "",
+            "highlighted_doc2": "",
+            "doc1_bb": [],
+            "doc2_bb": [],
+            "doc1_clause_type": "",
+            "doc2_clause_type": ""
+        }
+        
+        # Process each extracted table independently
         for i, table in enumerate(extracted_tables):
-            comparison_index = i
-            
-            if isinstance(last_row, dict):
-                new_row = dict(last_row)
-            else:
-                new_row = last_row.copy()
-            
-            table_status = extracted_tables[comparison_index][2].upper()
-            comparison_result = extracted_tables[comparison_index][3]  # This now contains the structured response
+            table_status = table[2].upper()
+            comparison_result = table[3]
             doc1_page_number = table[5][0] 
             doc2_page_number = table[5][1]
             
-            # Extract structured data from comparison result
+            # Extract structured data
             if isinstance(comparison_result, dict):
                 summary_bullets = comparison_result.get("summary", [])
                 details_text = comparison_result.get("details", "")
@@ -607,63 +637,68 @@ class Comparedoc(DZCommand):
                 doc1_highlighted = highlighted_content.get("doc1_text", "")
                 doc2_highlighted = highlighted_content.get("doc2_text", "")
             else:
-                # Fallback for legacy format
                 summary_bullets = [str(comparison_result)] if comparison_result else []
                 details_text = str(comparison_result) if comparison_result else ""
                 doc1_highlighted = ""
                 doc2_highlighted = ""
             
+            # Create a fresh row starting from default columns
+            table_row = default_columns.copy()
+            table_row.update({
+                "clause_id": f"table_{i}",  # Already a string
+                "highlighted_doc1": str(doc1_highlighted) if doc1_highlighted else "",
+                "highlighted_doc2": str(doc2_highlighted) if doc2_highlighted else "",
+                "doc1_bb": table[4][0] if table[4][0] else [],
+                "doc2_bb": table[4][1] if table[4][1] else [],
+                "doc1_clause_type": "clause",
+                "doc2_clause_type": "clause",
+                "doc1_page_num": str(doc1_page_number) if doc1_page_number else "",  # Convert to string
+                "doc2_page_num": str(doc2_page_number) if doc2_page_number else ""   # Convert to string
+            })
+            
             if table_status == "MISSING":
-                # Handle "Missing" status
-                missing_row = new_row.copy()
-                missing_row["doc1_clause"] = "TABLE" + str(comparison_index)
-                missing_row["doc2_clause"] = ""
-                missing_row["status"] = "Missing"
-                missing_row["summary"] = summary_bullets
-                missing_row["details"] = details_text
-                missing_row["doc1_image"] = extracted_tables[comparison_index][1][0]
-                missing_row["doc2_image"] = ""
-                missing_row["doc1_page_num"] = doc1_page_number
-                missing_row["doc2_page_num"] = ""
-                missing_row["highlighted_doc1"] = doc1_highlighted
-                missing_row["highlighted_doc2"] = doc2_highlighted
-                rows_list.append(missing_row)
+                table_row.update({
+                    "doc1_clause": f"TABLE{i}",
+                    "doc2_clause": "",
+                    "status": "MISSING",
+                    "summary": summary_bullets,
+                    "details": details_text,
+                    "doc1_image": table[1][0],
+                    "doc2_image": "",
+                    "doc1_page_num": str(doc1_page_number) if doc1_page_number else "",
+                    "doc2_page_num": ""
+                })
                 
             elif table_status == "NEW":
-                # Handle "New" status
-                new_row_doc2 = new_row.copy()
-                new_row_doc2["doc1_clause"] = ""
-                new_row_doc2["doc2_clause"] = "TABLE" + str(comparison_index)
-                new_row_doc2["status"] = "NEW"
-                new_row_doc2["summary"] = summary_bullets
-                new_row_doc2["details"] = details_text
-                new_row_doc2["doc1_image"] = ""
-                new_row_doc2["doc2_image"] = extracted_tables[comparison_index][1][1]
-                new_row_doc2["doc1_page_num"] = ""
-                new_row_doc2["doc2_page_num"] = doc2_page_number
-                new_row_doc2["highlighted_doc1"] = doc1_highlighted
-                new_row_doc2["highlighted_doc2"] = doc2_highlighted
-                rows_list.append(new_row_doc2)
+                table_row.update({
+                    "doc1_clause": "",
+                    "doc2_clause": f"TABLE{i}",
+                    "status": "NEW",
+                    "summary": summary_bullets,
+                    "details": details_text,
+                    "doc1_image": "",
+                    "doc2_image": table[1][1],
+                    "doc1_page_num": "",
+                    "doc2_page_num": str(doc2_page_number) if doc2_page_number else ""
+                })
                 
             else:
-                # Handle other statuses (Different, Same, etc.)
-                new_row["doc1_clause"] = "TABLE" + str(comparison_index)
-                new_row["doc2_clause"] = "TABLE" + str(comparison_index)
-                new_row["status"] = table_status
-                new_row["summary"] = summary_bullets
-                new_row["details"] = details_text
-                new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
-                new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
-                new_row["doc1_page_num"] = doc1_page_number
-                new_row["doc2_page_num"] = doc2_page_number
-                new_row["highlighted_doc1"] = doc1_highlighted
-                new_row["highlighted_doc2"] = doc2_highlighted
-                rows_list.append(new_row)
+                table_row.update({
+                    "doc1_clause": f"TABLE{i}",
+                    "doc2_clause": f"TABLE{i}",
+                    "status": table_status,
+                    "summary": summary_bullets,
+                    "details": details_text,
+                    "doc1_image": table[1][0],
+                    "doc2_image": table[1][1],
+                    "doc1_page_num": str(doc1_page_number) if doc1_page_number else "",
+                    "doc2_page_num": str(doc2_page_number) if doc2_page_number else ""
+                })
+            rows_list.append(table_row)
         
-        # Create the final DataFrame from a list of dictionaries.
+        # Create DataFrame from list of dicts
         final_df = pd.DataFrame(rows_list)
-        final_df = final_df.reset_index(drop=True)
-        return final_df
+        return final_df.reset_index(drop=True)
 
     def convert_pdf_to_images_base64(self: "Comparedoc",pdf_path):
         """

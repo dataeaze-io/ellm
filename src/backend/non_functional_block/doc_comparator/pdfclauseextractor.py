@@ -354,6 +354,36 @@ class PDFClauseExtractor(ClauseExtractor):
             print(traceback.format_exc(), flush=True)
             return None, None
 
+
+    def get_full_content(self, paragraph, full_text):
+        """
+        Get paragraph content. 
+        Azure Document Intelligence's paragraph.content is reliable for most cases.
+        Only use spans if paragraph content is genuinely truncated (indicated by ellipsis).
+        """
+        direct_content = (paragraph.get("content") or "").strip()
+        
+        # Only try span reconstruction if content appears truncated
+        if direct_content.endswith("...") or direct_content.endswith("…"):
+            print("Detected truncated content, attempting span reconstruction", flush=True)
+            
+            if full_text and "spans" in paragraph and paragraph["spans"]:
+                parts = []
+                for sp in paragraph["spans"]:
+                    start = sp.get("offset", 0)
+                    length = sp.get("length", 0)
+                    
+                    if start + length <= len(full_text):
+                        parts.append(full_text[start:start+length])
+                
+                if parts:
+                    reconstructed = "".join(parts).strip()
+                    if len(reconstructed) > len(direct_content):
+                        return reconstructed
+        
+        return direct_content
+
+
     def get_clause_and_header(self, paragraphs, headings_list, ocr_result):
         """
         Assign clauses to headers and calculate bounding boxes.
@@ -380,8 +410,8 @@ class PDFClauseExtractor(ClauseExtractor):
                         continue
                     
                     # Get basic paragraph info
-                    content = paragraph.get("content", "")
-                    
+                    # content = paragraph.get("content", "")
+                    content = self.get_full_content(paragraph, ocr_result.get("content", ""))
                     # Skip empty content
                     if not content.strip():
                         continue
@@ -628,36 +658,6 @@ class PDFClauseExtractor(ClauseExtractor):
             return new_para_list
         except Exception as e:          
             print(f"Error deleting paragraphs: {e}", flush=True)
-    
-    # def skip_tables_from_paragraphs(self,result):
-    #     try:
-    #         gen = self.counter()
-    #         paragraphs_dict = result["paragraphs"]
-    #         new_para_list = []
-    #         tables_dict = result["tables"]
-    #         para_to_skip = []
-    #         table_placeholder_in_para_list = []
-    #         print("Tables dict",tables_dict,len(tables_dict),flush=True)
-    #         for table in tables_dict:
-    #             cell_len = len(table["cells"])
-    #             print("Cell len",cell_len,flush=True)
-    #             for cell in table["cells"]:
-    #                 if "elements" not in cell:
-    #                     continue
-    #                 else:
-    #                     para_start_idx = int(self.extract_index(cell["elements"][0]))
-    #                     break
-    #             for i in range(cell_len-1,0,-1):
-    #                 if "elements" not in table["cells"][i]:
-    #                     continue
-    #                 else:
-    #                     para_end_idx = int(self.extract_index(table["cells"][i]["elements"][0]))
-    #                     break
-    #             para_to_skip.append({"start_idx":para_start_idx,"end_idx":para_end_idx})
-    #             table_placeholder_in_para_list.append({"table_idx":next(gen),"para_before_table":paragraphs_dict[para_start_idx-1]})
-    #         return table_placeholder_in_para_list,para_to_skip
-    #     except Exception as e:
-    #         print(f"Error skipping tables from paragraphs: {e}", flush=True)
 
     def skip_tables_from_paragraphs(self, result):
         try:
