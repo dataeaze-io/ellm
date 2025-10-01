@@ -1230,6 +1230,7 @@ const selectedCircularRef = useRef(null);
       if (!fileUploadVisible) {
       setQAContext(`${data.regulator} all documents`);
       }
+      await fetchQuestions();
     } catch (error) {
       console.error("Error fetching regulator:", error);
     }
@@ -1566,44 +1567,37 @@ const selectedCircularRef = useRef(null);
   // };
  
 
-const runSearch = useCallback(
-  debounce((text, setFiltered) => {
-    let filtered = [];
-
-    const lowerText = text.toLowerCase().trim();
-
-    if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
-      const keyword = lowerText.replace("/summary", "").trim();
-
-      const fuse = new Fuse(
-        circularSuggestions.map(t => ({ text: t })),
-        { keys: ["text"], threshold: config.AutosuggestionThreshold }
-      );
-
-      const results = fuse.search(keyword);
-      filtered = results.map(r => r.item.text);
-    } 
-    else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
-      const keyword = lowerText.replace("/question", "").trim();
-
-      const fuse = new Fuse(
-        questionSuggestions.map(t => ({ text: t })),
-        { keys: ["text"], threshold: config.AutosuggestionThreshold }
-      );
-
-      const results = fuse.search(keyword);
-      filtered = results.map(r => r.item.text);
-    } 
-    else {
-      filtered = filteredSuggestions.filter((s) =>
-        s.toLowerCase().includes(lowerText)
-      );
-    }
-
-    setFiltered(filtered);
-  }, 200),
-  [circularSuggestions, questionSuggestions, filteredSuggestions, config.AutosuggestionThreshold]
-);
+  const runSearch = useCallback(
+    debounce((text, setFiltered) => {
+      let filtered = [];
+  
+      const lowerText = text.toLowerCase().trim();
+  
+      if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+        const keyword = lowerText.replace("/summary", "").trim();
+  
+        const fuse = new Fuse(
+          circularSuggestions.map(t => ({ text: t })),
+          { keys: ["text"], threshold: config.AutosuggestionThreshold }
+        );
+  
+        const results = fuse.search(keyword);
+        filtered = results.map(r => r.item.text);
+      } 
+      else {
+        // 👇 include both filteredSuggestions and questionSuggestions
+        const allSuggestions = [...filteredSuggestions, ...questionSuggestions];
+  
+        filtered = allSuggestions.filter((s) =>
+          s.toLowerCase().includes(lowerText)
+        );
+      }
+  
+      setFiltered(filtered);
+    }, 200),
+    [circularSuggestions, questionSuggestions, filteredSuggestions, config.AutosuggestionThreshold]
+  );
+  
 
 const handleInputChange = (event) => {
   const newText = event.target.value;
@@ -1616,22 +1610,18 @@ const handleInputChange = (event) => {
   });
 };
 
-  useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const response = await fetch('/get_questions');
-        if (!response.ok) throw new Error('Network response was not ok');
+const fetchQuestions = async () => {
+  try {
+    const response = await fetch('/get_questions');
+    if (!response.ok) throw new Error('Network response was not ok');
 
-        const data = await response.json();
-        const formatted = data.map(q => `/question ${q.question}`);
-        setQuestionSuggestions(formatted);
-      } catch (error) {
-        console.error('Error fetching questions:', error);
-      }
-    };
-
-    fetchQuestions();
-  }, []);
+    const data = await response.json();
+    const formatted = data.map(q => `${q.question}`);
+    setQuestionSuggestions(formatted);
+  } catch (error) {
+    console.error('Error fetching questions:', error);
+  }
+};
   
  
   const handleSpellSuggestionClick = (suggestion) => {
@@ -5992,7 +5982,11 @@ const handleChatHistoryClick = async (index) => {
     }
     fetchRegulator();
   }, []);
-  
+
+  useEffect(() => {
+    fetchRegulator(); 
+  }, []);
+
   useEffect(() => {
     if (fileUploadVisible) {
       setQAContext(`/compare documents ${file1Name} ${file2Name}`);
@@ -6883,7 +6877,7 @@ const handleChatHistoryClick = async (index) => {
                           </ul>
                         )}
                       </div>
-                  {!fileUploadVisible && (
+
                   <div className="input-box-container">
                       <FontAwesomeIcon
                         icon={faMicrophone}
@@ -7116,12 +7110,13 @@ const handleChatHistoryClick = async (index) => {
                         setMessages([]);
                         setChatPlaceholder(placeholderText);
                         setQAContext(`${regulator} all documents`);
+                        fetchRegulator();
                       }}
                     >
                       Clear Chat
                     </button>
                   </div>
-                  )}
+               
                 </div>
               </>
             ) : (

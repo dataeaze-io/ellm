@@ -1921,6 +1921,7 @@ const handleCloseChangeTokenLimit =() =>{
         <div className='admin-container'>
             <div className='table-header'>
             <h3>{currentView === 'ACL' ? 'Access Control (ACL)' : currentView}</h3>
+            {currentView !== 'Generate Token' && (
             <div className='search-container'>
     <input
       type='text'
@@ -1948,6 +1949,7 @@ const handleCloseChangeTokenLimit =() =>{
           )}
 
             </div>
+            )}
             </div>
             <hr/>
         <div className='admin-table-container'>
