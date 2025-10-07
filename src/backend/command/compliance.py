@@ -99,9 +99,9 @@ class Compliance(DZCommand):
         try:
             self.text_db = kwargs["text_db"]
             # self.audit = kwargs["audit"]
-            session = kwargs["session"]
-            regulators = get_regulators(session)
             cfg = kwargs["cfg"]
+            session = kwargs["session"]
+            regulators = get_regulators(session,cfg)
             query="""
             SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;
             """

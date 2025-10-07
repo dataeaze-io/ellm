@@ -44,48 +44,52 @@ class CompareDocPrompts:
         """
 
         self.generate_similarity_status_prompt = """
-        ## Task
-        Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **exactly the same**, **different**, or **unrelated/opposite**, focusing on precise agreement/legal semantics.
+            ## Task
+            Given two inputs — "SENTENCE 1" and "SENTENCE 2" — decide whether their meanings are **SAME**, **DIFFERENT**, or **MISSING**, focusing on precise legal/compliance semantics.
 
-        ## Allowed normalizations before judging
-        - Ignore case, extra spaces, line breaks, and punctuation-only differences..
-        - Minor typos/OCR artifacts that do not change meaning (e.g., “0/O”, “l/1”) are tolerated.
-        - Contractions and number word/decimal forms as equivalent (e.g., “don't” ⇄ “do not”, “five” ⇄ “5”) **only if meaning is unchanged**.
-        - No other synonym/rephrasing normalizations are allowed.
+            ## Allowed normalizations before judging
+            - Ignore case, whitespace, and punctuation-only differences.
+            - Ignore minor OCR typos that do not change meaning (e.g., “0/O”, “l/1”).
+            - Contractions and number word/decimal forms are equivalent (“don’t” ⇄ “do not”, “five” ⇄ “5”).
+            - No other synonym or rephrasing normalization is allowed.
 
-        ## Labels (pick exactly one)
-        1) **SAME**
-        - Sentences are word-for-word identical after normalization.
-        - Only formatting, spelling, or punctuation differences are allowed.
-        - If even one substantive term is different, do not use SAME.
+            ## Labels (pick exactly one)
 
-        2) **DIFFERENT**
-        - Sentences describe very similar concepts but have differences in words, terminology, scope, or factual details that **change the proposition**.
-        - Typical reasons: changed term/definition, added/omitted qualifiers, different units, dates, names, or scope.
+            1) **SAME**
+            - Use ONLY if the two sentences are identical in meaning after the above normalizations.
+            - Every substantive word/phrase must match exactly.
+            - Adding, removing, or replacing even one meaningful word or phrase makes it NOT SAME.
 
-        3) **MISSING**
-        - Sentences are unrelated, contradictory, or address entirely different claims/context.
-        - Also use if one sentence is empty or nonsensical relative to the other.
+            2) **DIFFERENT**
+            - Use if the sentences are closely related but differ in words, terminology, scope, or factual details that alter meaning.
+            - Examples:
+            - “First-Time-Right” vs “First-Time-Resolution” → DIFFERENT
+            - “The objective of the process is to ensure X” vs “X” → DIFFERENT (extra scope/context)
+            - Any added/removed qualifier, date, number, entity, or obligation.
 
-        ## Decision procedure
-        1) Normalize text per the allowed rules above.
-        2) If the wording is identical (aside from allowed normalizations) → **SAME**.
-        3) If any word/term/phrase differs → **DIFFERENT**.
-        4) If content is unrelated or contradictory → **MISSING**.
+            3) **MISSING**
+            - Use if one clause is empty, unrelated, or contradictory to the other.
 
+            ## Decision procedure
+            1. Normalize text as allowed above.
+            2. If wording is identical → SAME.
+            3. If texts differ in any substantive way → DIFFERENT.
+            4. If unrelated or one is missing → MISSING.
 
-        ## Output format (JSON only)
-        Return exactly one line of JSON with:
-        {{
-            "similarity": "<one of SAME, DIFFERENT, MISSING>",
-            "explanation": "<brief ≤25 word summary explaining your choice>"
-        }}
-    
-        ## Inputs
-        SENTENCE 1: <<put sentence 1 here>>
-        SENTENCE 2: <<put sentence 2 here>>
+            ⚠️ Important: If uncertain, prefer **DIFFERENT** over SAME.
 
-        """
+            ## Output format (JSON only)
+            Return exactly one line of JSON with:
+            {
+                "similarity": "<SAME | DIFFERENT | MISSING>",
+                "explanation": "<≤25 words explaining why>"
+            }
+
+            ## Inputs
+            SENTENCE 1: <<put sentence 1 here>>
+            SENTENCE 2: <<put sentence 2 here>>
+            """
+
         
         self.SYSTEM_PROMPT_CLAUSE_EXTRACTION = """You are a compliance officer responsible for extracting every clause and subclause from the provided PDF document image."""
 
@@ -201,9 +205,12 @@ class CompareDocPrompts:
         - "DIFFERENT": Tables have some similarities but also differences
         - "MISSING": Tables have no common structure or significant overlap
 
-        2. **summary**: Array of strings (max 3 items), each under 15 words describing key differences
+        2. **summary**: 
+        - Array of strings (max 3 items), each under 20 words describing key differences
+        - Each bullet must explicitly state **what changed in Table1 vs Table2**.  
+        - Example: "Version date changed from April 27, 2023 (Table1) to April 18, 2024 (Table2)"  
 
-        3. **details**: String with 2-3 sentences explaining the business impact of differences
+        3. **details**: String explaining the business impact of differences with the detailed explanation of why these differences
 
         4. **highlighted**: Object with "content" field showing differences marked with **text**
 

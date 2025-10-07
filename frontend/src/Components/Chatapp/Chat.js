@@ -12,6 +12,7 @@ import { readString } from "react-papaparse";
 import { faVolumeUp } from "@fortawesome/free-solid-svg-icons";
 import { faMicrophone } from "@fortawesome/free-solid-svg-icons";
 import { faCircleNotch } from "@fortawesome/free-solid-svg-icons";
+import { FaRegUser } from "react-icons/fa6";
 import { useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
@@ -73,6 +74,7 @@ import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload}
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 import Typo from "typo-js";
+
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -1229,6 +1231,7 @@ const selectedCircularRef = useRef(null);
       if (!fileUploadVisible) {
       setQAContext(`${data.regulator} all documents`);
       }
+      await fetchQuestions();
     } catch (error) {
       console.error("Error fetching regulator:", error);
     }
@@ -1429,7 +1432,8 @@ const selectedCircularRef = useRef(null);
     "List all the circulars from last year.",
     "/help",
     ...circularsuggetions,
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
     // '/info',
   ];
 
@@ -1467,7 +1471,8 @@ const selectedCircularRef = useRef(null);
     "/help",
     // '/info',
     "List all the circulars from last year.",
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
   ];
 
   const sebiSuggestions = [
@@ -1494,7 +1499,8 @@ const selectedCircularRef = useRef(null);
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     "List all the circulars from last year.",
     "/help",
-    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim()),
+    ...questionSuggestions
     // '/info',
   ];
  
@@ -1512,87 +1518,111 @@ const selectedCircularRef = useRef(null);
     }
   }, [regulator]);
   
-  const handleInputChange = async (event) => {
-    let newText = event.target.value;
-    setInputText(newText);
-    
-    // if (dictionary) {
-    //   const words = newText.split(/\s+/);
-    //   const lastWord = words[words.length - 1];
+  // const handleInputChange = async (event) => {
+  //   let newText = event.target.value;
+  //   setInputText(newText);
+
+  //   let filtered = [];
   
-    //   if (lastWord && lastWord.length > 2) {
-    //     if (!dictionary.check(lastWord)) {
-    //       const suggestions = dictionary.suggest(lastWord, 5); // top 5
-    //       setMisspelledWord(lastWord);
-    //       setSpellingSuggestions(suggestions);
-    //     } else {
-    //       setSpellingSuggestions([]);
-    //     }
-    //   } else {
-    //     setSpellingSuggestions([]);
-    //   }
-    // }
-    let filtered = [];
+  //   const lowerText = newText.toLowerCase().trim();
   
-    const lowerText = newText.toLowerCase().trim();
+  //   if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+  //     const keyword = lowerText.replace("/summary", "").trim();
   
-    if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
-      const keyword = lowerText.replace("/summary", "").trim();
+  //     const fuse = new Fuse(
+  //       circularSuggestions.map(text => ({ text })),
+  //       {
+  //         keys: ['text'],
+  //         threshold: config.AutosuggestionThreshold,
+  //       }
+  //     );
   
-      const fuse = new Fuse(
-        circularSuggestions.map(text => ({ text })),
-        {
-          keys: ['text'],
-          threshold: config.AutosuggestionThreshold,
-        }
-      );
+  //     const results = fuse.search(keyword);
+  //     filtered = results.map(res => res.item.text);
+  //   }
   
-      const results = fuse.search(keyword);
-      filtered = results.map(res => res.item.text);
-    }
+  //   else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
+  //     const keyword = lowerText.replace("/question", "").trim();
   
-    else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
-      const keyword = lowerText.replace("/question", "").trim();
+  //     const fuse = new Fuse(
+  //       questionSuggestions.map(text => ({ text })),
+  //       {
+  //         keys: ['text'],
+  //         threshold: config.AutosuggestionThreshold,
+  //       }
+  //     );
   
-      const fuse = new Fuse(
-        questionSuggestions.map(text => ({ text })),
-        {
-          keys: ['text'],
-          threshold: config.AutosuggestionThreshold,
-        }
-      );
+  //     const results = fuse.search(keyword);
+  //     filtered = results.map(res => res.item.text);
+  //   }
   
-      const results = fuse.search(keyword);
-      filtered = results.map(res => res.item.text);
-    }
+  //   else {
+  //     filtered = filteredSuggestions.filter((suggestion) =>
+  //       suggestion.toLowerCase().includes(lowerText)
+  //     );
+  //   }
   
-    else {
-      filtered = filteredSuggestions.filter((suggestion) =>
-        suggestion.toLowerCase().includes(lowerText)
-      );
-    }
+  //   setSuggestions(filtered);
+  //   setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
+  //   setChatPlaceholder(placeholderText);
+  // };
+ 
+
+  const runSearch = useCallback(
+    debounce((text, setFiltered) => {
+      let filtered = [];
   
+      const lowerText = text.toLowerCase().trim();
+  
+      if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+        const keyword = lowerText.replace("/summary", "").trim();
+  
+        const fuse = new Fuse(
+          circularSuggestions.map(t => ({ text: t })),
+          { keys: ["text"], threshold: config.AutosuggestionThreshold }
+        );
+  
+        const results = fuse.search(keyword);
+        filtered = results.map(r => r.item.text);
+      } 
+      else {
+        // 👇 include both filteredSuggestions and questionSuggestions
+        const allSuggestions = [...filteredSuggestions, ...questionSuggestions];
+  
+        filtered = allSuggestions.filter((s) =>
+          s.toLowerCase().includes(lowerText)
+        );
+      }
+  
+      setFiltered(filtered);
+    }, 200),
+    [circularSuggestions, questionSuggestions, filteredSuggestions, config.AutosuggestionThreshold]
+  );
+  
+
+const handleInputChange = (event) => {
+  const newText = event.target.value;
+  setInputText(newText);
+
+  runSearch(newText, (filtered) => {
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
     setChatPlaceholder(placeholderText);
-  };
- 
-  useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const response = await fetch('/get_questions');
-        if (!response.ok) throw new Error('Network response was not ok');
+  });
+};
 
-        const data = await response.json();
-        const formatted = data.map(q => `/question ${q.question}`);
-        setQuestionSuggestions(formatted);
-      } catch (error) {
-        console.error('Error fetching questions:', error);
-      }
-    };
+const fetchQuestions = async () => {
+  try {
+    const response = await fetch('/get_questions');
+    if (!response.ok) throw new Error('Network response was not ok');
 
-    fetchQuestions();
-  }, []);
+    const data = await response.json();
+    const formatted = data.map(q => `${q.question}`);
+    setQuestionSuggestions(formatted);
+  } catch (error) {
+    console.error('Error fetching questions:', error);
+  }
+};
   
  
   const handleSpellSuggestionClick = (suggestion) => {
@@ -4191,6 +4221,10 @@ const handleSendMessage = async (message = null) => {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
         } else if (textToSend.toLowerCase().includes("/summary")) {
             textToSend = textToSend.replace(/\/summary/gi, "/circular");
+            const parts = originalMessage.split(" ");
+            if (parts.length > 1) {
+                selectedCircularRef.current = parts.slice(1).join(" ").trim();
+            }
         }
 
         setUserMessage(originalMessage);
@@ -5949,7 +5983,11 @@ const handleChatHistoryClick = async (index) => {
     }
     fetchRegulator();
   }, []);
-  
+
+  useEffect(() => {
+    fetchRegulator(); 
+  }, []);
+
   useEffect(() => {
     if (fileUploadVisible) {
       setQAContext(`/compare documents ${file1Name} ${file2Name}`);
@@ -6016,7 +6054,7 @@ const handleChatHistoryClick = async (index) => {
       <div key="first-row" className="row">
         {firstRow}
         <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
-          {showMore ? "Less..." : "More..."}
+          {showMore ? "less..." : "more..."}
         </button>
       </div>
     );
@@ -6476,7 +6514,8 @@ const handleChatHistoryClick = async (index) => {
                         >
                           {message.isUser ? (
                             <div className="user-icon">
-                              <img src="/account_circle.png" alt="User" />
+                              {/* <img src="/account_circle.png" alt="User" /> */}
+                              <FaRegUser />
                             </div>
                           ) : (
                             <div className="bot-icon">
@@ -6840,7 +6879,7 @@ const handleChatHistoryClick = async (index) => {
                           </ul>
                         )}
                       </div>
-                  {!fileUploadVisible && (
+
                   <div className="input-box-container">
                       <FontAwesomeIcon
                         icon={faMicrophone}
@@ -7072,12 +7111,14 @@ const handleChatHistoryClick = async (index) => {
                         setResponseData([]);
                         setMessages([]);
                         setChatPlaceholder(placeholderText);
+                        setQAContext(`${regulator} all documents`);
+                        fetchRegulator();
                       }}
                     >
                       Clear Chat
                     </button>
                   </div>
-                  )}
+               
                 </div>
               </>
             ) : (

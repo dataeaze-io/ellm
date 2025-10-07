@@ -16,9 +16,10 @@ class DZAdvancedRetrieval:
             logger.warning("No valid IDs found in ret_response for get_page_context")
             return texts
 
-        print("page_content", ids, flush=True)
-        page_ids = list({self.extract_document_id_and_page_no(i) for i in ids})
-        print(page_ids, flush=True)
+        logger.bind(phase="application").info("page_content", ids)
+        #page_ids = list({self.extract_document_id_and_page_no(i) for i in ids})
+        page_ids = list(set(ids))
+        logger.bind(phase="application").info(page_ids)
         if len(page_ids) > 0:
             try:
                 # Batch query for text data

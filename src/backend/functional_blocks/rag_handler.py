@@ -87,7 +87,10 @@ class DZRAGHandler:
 
             total_tokens = sum([i.metadata["num_tokens"] for i in sorted_texts])
             print("Total tokens:", total_tokens, flush=True)
-            if total_tokens > 15000:
+            enable_compression = self.cfg.get("COMPRESSION", {}).get("ENABLE", False)
+            token_threshold = self.cfg.get("COMPRESSION", {}).get("TOKEN_THRESHOLD", 15000)
+            
+            if enable_compression and total_tokens > token_threshold:
 
                 num_documents_to_compress = max(1, int(len(sorted_texts) * 0.5))
                 documents_to_compress = sorted_texts[-num_documents_to_compress:]
@@ -128,6 +131,43 @@ class DZRAGHandler:
             response = self.generator.generate_response(final_prompt,feature = "QUESTION_ANSWERING")
             end = time.time()
             logger.bind(phase="application").info(f"Time taken to generate the response: {end - start} seconds", flush=True)
+            response_lower = response.lower()
+            response_stripped = response.strip()
+
+            # Case 1: No relevant information found - more precise detection
+            no_info_indicators = self.cfg.get("RESPONSE_HANDLING", {}).get("NO_INFO_INDICATORS",[])
+
+            # Check if it's genuinely a "no information" response
+            is_no_info_response = any(indicator in response_lower for indicator in no_info_indicators)
+
+            # But exclude if it has substantive content
+            has_substantive_content = (
+                len(response_stripped) > 200 or  # Long responses are likely substantive
+                "most relevant context" in response_lower or  # Citations present
+                any(word in response_lower for word in ["regulation", "circular", "guideline", "requires", "states that", "according to"])
+            )
+
+            if is_no_info_response and not has_substantive_content:
+                professional_response = self.cfg.get("RESPONSE_HANDLING", {}).get("NO_INFO_MESSAGE", 
+                    "I apologize, but I couldn't find relevant information in the available documents specific to the selected regulator to answer your question. "
+                    "Please consider rephrasing your question or providing more specific details."
+                )
+                return chunk_ids, professional_response
+
+            # Case 2: Context found but answer seems incomplete/insufficient - more precise detection
+            insufficient_indicators = self.cfg.get("RESPONSE_HANDLING", {}).get("INSUFFICIENT_INDICATORS", [])
+
+            is_insufficient_response = any(indicator in response_lower for indicator in insufficient_indicators)
+
+            # Very short responses without substance
+            is_too_short = len(response_stripped) < 50 and not any(char.isdigit() for char in response_stripped)
+
+            if (is_insufficient_response or is_too_short) and not has_substantive_content:
+                retry_response = self.cfg.get("RESPONSE_HANDLING", {}).get("INSUFFICIENT_MESSAGE",
+                "I apologize, but I was unable to generate a satisfactory response based on the available documents. "
+                "Please try rephrasing your question or providing more specific details to help refine the search."
+                )
+                return chunk_ids, retry_response
 
             return chunk_ids, response
         except KeyError as e:

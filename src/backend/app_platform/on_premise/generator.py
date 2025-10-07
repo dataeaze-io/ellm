@@ -52,6 +52,15 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         )
         self._set_model()
 
+    def _configure_fallback_provider(self, feature: str) -> None:
+        """Configure the fallback provider settings.
+        
+        Args:
+        ----
+            feature (str): Feature name to configure fallback for
+        """
+        pass
+
     def _invoke_model(self, data, response_format=None):
         """OpenAI-specific model invocation.
         

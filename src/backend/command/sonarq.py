@@ -113,7 +113,7 @@ class Sonarq(DZCommand):
         # Session and audit setup
         session = kwargs.get("session", {})
         self.audit.audit_access({"question": question}, use_function_name_as_class_name=False)
-        regulators = get_regulators(session)
+        regulators = get_regulators(session,self.cfg)
         logger.bind(phase="application").info("regulator_in_sonarq_mode", regulators, flush=True)
 
         # Handle mode switch command (when no question is provided)

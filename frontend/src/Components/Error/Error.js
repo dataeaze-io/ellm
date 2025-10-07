@@ -1,5 +1,5 @@
 import React from 'react';
-import './Error.css'; // Create this CSS file to style the page according to your existing design
+import './Error.css'; 
 
 const ErrorPage = () => {
     return (

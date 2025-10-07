@@ -37,12 +37,13 @@ const SignInPage = () => {
       <div className="right-container">
         <div className="sign-up">
           <h2>Login</h2>
-          <input className="email-input disabled-input" type="text" placeholder="Enter your email" disabled />
-          <input className="password-input disabled-input" type="password" placeholder="Password" disabled />
+          {/* <input className="email-input disabled-input" type="text" placeholder="Enter your email" disabled />
+          <input className="password-input disabled-input" type="password" placeholder="Password" disabled /> */}
           <div className="button-container">
-            <div className="submit-container">
-              <button className="submit-button disabled-input" onClick={handleLogin} disabled>
-                Login
+            <div className="google-login-container">
+              <button className="google-login-button" onClick={handleLogin}>
+              <img src="/google_icon.png" alt="Microsoft Icon" />
+              Google
               </button>
             </div>
             <div className="google-login-container">
