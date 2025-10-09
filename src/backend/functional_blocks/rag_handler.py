@@ -73,20 +73,20 @@ class DZRAGHandler:
             question = kwargs["question"]
             tool_selected = kwargs["tool_selected"]
             retrieve_no_chunks = kwargs["RETRIEVE_NO_CHUNKS"]
+            threshold = self.cfg["VECTOR"]["THRESHOLD"]
             docs = (self.vector_db.query_similarity_search_with_score
-                    (query=question, k=retrieve_no_chunks))
+                    (query=question, k=retrieve_no_chunks,threshold=threshold))
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
             # texts = [i["page_content"] for i in ret_response]
             if tool_selected == "broad":
-                ret_response = self.adv_texts.get_parent_documents(ret_response)
+                ret_response = self.adv_texts.get_parent_documents(ret_response,self.cfg)
                 chunk_ids = [i["metadata"]["id"] for i in ret_response]
             texts = self.adv_texts.get_page_context(ret_response)
             filtered_texts = [doc for doc in texts if "num_tokens" in doc.metadata and doc.metadata["num_tokens"] is not None]
             sorted_texts = sorted(filtered_texts, key=lambda doc: doc.metadata["num_tokens"])
 
             total_tokens = sum([i.metadata["num_tokens"] for i in sorted_texts])
-            print("Total tokens:", total_tokens, flush=True)
             enable_compression = self.cfg.get("COMPRESSION", {}).get("ENABLE", False)
             token_threshold = self.cfg.get("COMPRESSION", {}).get("TOKEN_THRESHOLD", 15000)
             
@@ -116,16 +116,22 @@ class DZRAGHandler:
                 for i in final_context
             ]
             context = "\n".join(context_list)
+
+            latest_date = max(
+                (i.metadata.get("date") for i in final_context if i.metadata.get("date")),
+                default="N/A"
+            )
+            current_datetime_iso = datetime.now().isoformat()
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
-                          (context=context, question=question))
+                          (context=context, question=question, date=latest_date, current_date=current_datetime_iso))
             system_prompt = self.cfg["TEMPLATES"]["SYSTEM_PROMPT_RAG"]
             final_prompt = [
                             (
                                 "system",
                                 system_prompt,
                             ),
-                            ("human", user_input),
+                            ("user", user_input),
                         ]
             start = time.time()
             response = self.generator.generate_response(final_prompt,feature = "QUESTION_ANSWERING")
