@@ -2,6 +2,7 @@
 
 import contextlib
 import gc
+from datetime import datetime
 from typing import Mapping, Sequence
 
 import fitz
@@ -106,8 +107,27 @@ class Circularqa(DZCommand):
             unique_id_list = list(unique_ids)
             context_list = [i.page_content for i in texts]
             context = "\n".join(context_list)
-            user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
-                          (context=context, question=kwargs["user_input"]))
+           # determine latest_date from retrieved texts metadata (defensive)
+            try:
+                latest_date = max(
+                    (getattr(i, "metadata", {}).get("date") for i in texts if getattr(i, "metadata", {}).get("date")),
+                    default="N/A",
+                )
+            except Exception:
+                # fallback if texts' metadata shape differs
+                try:
+                    latest_date = max(
+                        (i.metadata.get("date") for i in texts if i.metadata.get("date")),
+                        default="N/A",
+                    )
+                except Exception:
+                    latest_date = "N/A"
+
+            current_datetime_iso = datetime.now().isoformat()
+            template = str(cfg["TEMPLATES"]["RAG_TEMPLATE"])
+            user_input = template.format(
+                context=context, question=kwargs["user_input"], date=latest_date, current_date=current_datetime_iso
+            )
             result = generator.generate_response(user_input,feature = "QUESTION_ANSWERING")
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
