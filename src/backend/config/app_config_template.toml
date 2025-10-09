@@ -98,11 +98,13 @@ OPENAI_API_VERSION = ""
 VECTOR_STORE_API = 'AzureSearch'
 AZURE_SEARCH_ENDPOINT=""
 INDEX_NAME = []
-RETRIEVE_NO_CHUNKS = 
+RETRIEVE_NO_CHUNKS = 12
 SERVERLESS = ""
 LOCALHOST = ""
 BULK_SIZE = 
-ENGINE = ''
+ENGINE = 'faiss'
+REGULATOR_DOCUMENT_TYPE = ["master_circulars", "master_directions"]
+THRESHOLD = 0.6
 
 [NEO4J_GRAPH]
 GRAPH_DATABASE_API = ""
@@ -171,9 +173,10 @@ Audience:
 RAG_TEMPLATE = """
 Use the following pieces of context to answer the question at the end. 
 - Only use the provided context to form your answer. 
-- Each context has a Date. If multiple contexts are relevant, prefer the latest dated information. 
+- Each context has a Date. If multiple contexts are relevant, prefer the latest context dated information. 
 - Normalize compliance-related keywords (e.g., 'ekyc', 'e-kyc', 'E-KYC') so they are treated as the same term.
 - Do not generate or assume any information that is not in the documents. 
+- At the end suggest 5 relevant question on the given Answer.
 - If no relevant information is found, clearly state: "No compliance information related to your query was found."
  found."
 
@@ -182,11 +185,17 @@ At the end of your response, include a section:
 'Most relevant context' → list the titles (and page numbers if available) of all contexts that were actually used.
 
 
-Context: 
+###Context: 
 {context}
 
-Question: 
+###Question: 
 {question}
+
+### Latest Context Date:
+{date}
+
+###Current Date
+{current_date}
 
 Your Answer:
 """

@@ -2646,7 +2646,7 @@ const fetchQuestions = async () => {
             </span>
             <br />
             <span className="headClass">Circulars:</span>
-            <div style={{ height: 500, width: "100%" }}>
+            <div style={{ height: 500, width: "100%", overflow:"scroll" }}>
               <DataGrid
                 rows={circularTableData}
                 columns={[
@@ -5984,10 +5984,7 @@ const handleChatHistoryClick = async (index) => {
     fetchRegulator();
   }, []);
 
-  useEffect(() => {
-    fetchRegulator(); 
-  }, []);
-
+ 
   useEffect(() => {
     if (fileUploadVisible) {
       setQAContext(`/compare documents ${file1Name} ${file2Name}`);
