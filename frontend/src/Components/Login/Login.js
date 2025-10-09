@@ -41,7 +41,7 @@ const SignInPage = () => {
           <input className="password-input disabled-input" type="password" placeholder="Password" disabled /> */}
           <div className="button-container">
             <div className="google-login-container">
-              <button className="google-login-button" onClick={handleLogin}>
+              <button className="google-login-button disabled-input" onClick={handleLogin}disabled>
               <img src="/google_icon.png" alt="Microsoft Icon" />
               Google
               </button>

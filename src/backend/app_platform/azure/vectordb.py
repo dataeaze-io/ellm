@@ -88,42 +88,94 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
                                 semantic_configuration_name="default")
             self.vectordb_list.append(vectordb)
 
-    def query_similarity_search_with_score(self:DzAzureSearch,\
-        query:str,k:int=4, browse:bool=False) -> list:
-        """Execute a similarity search query with scores.
+    # def query_similarity_search_with_score(self:DzAzureSearch,\
+    #     query:str,k:int=4, browse:bool=False) -> list:
+    #     """Execute a similarity search query with scores.
+
+    #     Args:
+    #     ----
+    #         query (str): The query for which similarity search needs to be performed.
+    #         k (int): The number of results to return.
+
+    #     Returns:
+    #     -------
+    #         list: A list of documents with scores.
+
+    #     """
+    #     # return self.vector_search_with_score(query=query,k=k)
+    #     all_results = []
+    #     for vectordb in self.vectordb_list:
+    #         # print(query,flush=True)
+    #         temp_result = vectordb.vector_search_with_score(query=query,k=k)
+    #         for i in temp_result:
+    #             all_results.append(i)
+
+    #     if len(self.vectordb_list) > 1:
+    #         sorted_results = sorted(all_results , key=lambda x: (-x[1], x[0].get("metadata", {}).get("id", "")))
+    #         # sorted_results
+    #         if not browse:
+    #             selected_results = sorted_results[0:k]
+    #         else:
+    #             selected_results = sorted_results
+    #     else:
+    #         selected_results = all_results
+    #     # print("all_result:",all_results,flush=True)
+    #     # print("vectordb_list",self.vectordb_list,flush=True)
+    #     return selected_results
+    
+    def query_similarity_search_with_score(
+        self: DzAzureSearch,
+        query: str,
+        k: int = 4,
+        browse: bool = False,
+        threshold: float = 0.6
+    ) -> list:
+        """
+        Execute a similarity search query with relevance scores and optional threshold filtering.
 
         Args:
         ----
             query (str): The query for which similarity search needs to be performed.
             k (int): The number of results to return.
+            browse (bool): If True, returns all results instead of top-k.
+            threshold (float): Minimum relevance score to include in results (0–1 scale).
 
         Returns:
         -------
-            list: A list of documents with scores.
-
+            list: A list of (Document, relevance_score) tuples that meet the threshold criteria.
         """
-        # return self.vector_search_with_score(query=query,k=k)
         all_results = []
-        for vectordb in self.vectordb_list:
-            # print(query,flush=True)
-            temp_result = vectordb.vector_search_with_score(query=query,k=k)
-            for i in temp_result:
-                all_results.append(i)
 
+        for vectordb in self.vectordb_list:
+            # Perform similarity search with relevance scores
+            temp_results = vectordb.similarity_search_with_relevance_scores(query=query, k=k)
+            for doc, score in temp_results:
+                print(f"Doc ID: {doc.metadata.get('id')} | Score: {score}", flush=True)
+
+
+            # Filter by threshold
+            # filtered_results = [(doc, score) for doc, score in temp_results if score >= threshold]
+            effective_threshold = min(threshold, max([s for _, s in temp_results]) * 0.95)
+            filtered_results = [(doc, score) for doc, score in temp_results if score >= effective_threshold]
+
+            all_results.extend(filtered_results)
+
+        if not all_results:
+            return []  # No results above threshold
+
+        # If multiple vector DBs, sort and trim results
         if len(self.vectordb_list) > 1:
-            sorted_results = sorted(all_results , key=lambda x: (-x[1], x[0].get("metadata", {}).get("id", "")))
-            # sorted_results
-            if not browse:
-                selected_results = sorted_results[0:k]
-            else:
-                selected_results = sorted_results
+            sorted_results = sorted(
+                all_results,
+                key=lambda x: (-x[1], x[0].metadata.get("id", ""))
+            )
+
+            selected_results = sorted_results if browse else sorted_results[:k]
         else:
-            selected_results = all_results
-        # print("all_result:",all_results,flush=True)
-        # print("vectordb_list",self.vectordb_list,flush=True)
+            selected_results = all_results if browse else all_results[:k]
+
         return selected_results
-    
-    
+
 
     def test_connection(self:DzAzureSearch) -> bool:
         """Test the connection to the Azure Search Vector Database.

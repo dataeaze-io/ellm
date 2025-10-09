@@ -225,7 +225,7 @@ text-decoration: none;
   flex-direction: column;
   align-items: center; 
   justify-content: space-between; 
-  width: 30vw;
+  width: 25vw;
   gap: 15px;
 }
 
@@ -341,7 +341,7 @@ text-decoration: none;
 
 .email-input:disabled,
 .password-input:disabled,
-.submit-button:disabled {
+.google-login-button:disabled {
   cursor: not-allowed !important; 
   pointer-events: none;
   opacity: 0.6;
