@@ -2,6 +2,8 @@
 import time
 from datetime import datetime
 from typing import Mapping
+from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
 
 from dynaconf import Dynaconf
 from langchain.retrievers.document_compressors import LLMChainFilter
@@ -21,7 +23,7 @@ class DZRAGHandler:
     """
 
     def __init__(self: "DZRAGHandler", cfg: Dynaconf, vector_db: object, \
-                 generator: object, text_db: object, graph_db: object) -> None:
+                 generator: object, text_db: object, graph_db: object,session) -> None:
         """Initialize the RAG handler.
 
         Args:
@@ -36,6 +38,7 @@ class DZRAGHandler:
         self.generator = generator
         self.text_db = text_db
         self.graph_db = graph_db
+        self.session = session
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         self.document_compressor = LLMChainFilter.from_llm(self.generator)
 
@@ -116,7 +119,29 @@ class DZRAGHandler:
                 for i in final_context
             ]
             context = "\n".join(context_list)
+            if not context.strip():
+                logger.warning("[RAG] Empty context detected — possible text_db ingestion issue.")
+                regulators = get_regulators(self.session, self.cfg)
 
+                # Ensure regulators is a list
+                if isinstance(regulators, str):
+                    regulators = [regulators]
+
+                public_regulators = self.cfg.get("PUBLIC_REGULATORS", [])
+                print("Public regulators from config:", public_regulators, flush=True)
+
+                failure_kwargs = {
+                    "cfg": self.cfg,
+                    "session": self.session,
+                    "text_db": self.text_db
+                }
+
+                # Correct membership check
+                if any(r.lower() in [p.lower() for p in public_regulators] for r in regulators):
+                    response = handle_textdb_failure(failure_kwargs)
+                    # Always return as tuple so unpacking doesn't fail
+                    return [], response
+                                            
             latest_date = max(
                 (i.metadata.get("date") for i in final_context if i.metadata.get("date")),
                 default="N/A"

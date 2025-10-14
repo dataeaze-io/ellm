@@ -7,6 +7,7 @@ import re
 import pdfplumber
 from flask import jsonify, request
 from langchain.prompts.prompt import PromptTemplate
+from src.backend.utils.get_regulators import get_regulators
 
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
@@ -252,9 +253,16 @@ class Changes(DZCommand):
                     )
             else:
                 return check_graph_db_ingestion_status(kwargs)
-        except Exception:
+        except Exception as e:
             try:
-                return check_graph_db_ingestion_status(kwargs)
+                session = kwargs["session"]
+                cfg = kwargs["cfg"]
+                regulators = get_regulators(session, cfg)
+                public_regulators = cfg.get("PUBLIC_REGULATORS", [])
+                # Split regulators string by "', '" to get list of regulator names
+                regulators_list = regulators.split("', '")
+                if any(r.lower() in [p.lower() for p in public_regulators] for r in regulators_list):
+                    return check_graph_db_ingestion_status(kwargs)
             except Exception as fallback_error:
                 print(f"[changes] Error in fallback handling: {fallback_error}", flush=True)
             return jsonify(
