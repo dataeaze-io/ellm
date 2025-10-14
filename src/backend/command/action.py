@@ -152,7 +152,7 @@ class Action(DZCommand):
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
 
                 metadatas =  self.text_db.execute_query(query4)
-            latest_version = metadatas[0]["meta"].get("latest_version", None)
+            latest_version = metadatas[0]["meta"].get("id", None)
             if latest_version:
                 query5 = self.build_query('id', latest_version)
                 metadatas =  self.text_db.execute_query(query5)
@@ -176,7 +176,10 @@ class Action(DZCommand):
                 cfg = kwargs["cfg"]
                 regulators = get_regulators(session,cfg)
                 public_regulators = cfg.get("PUBLIC_REGULATORS")
-                if any(r.lower() in public_regulators for r in regulators):
+                # Split regulators string by "', '" to get list of regulator names
+                regulators_list = regulators.split("', '")
+                if any(r.lower() in [p.lower() for p in public_regulators] for r in regulators_list):
+                    print("✅ Public regulator detected in exception handler, calling handle_textdb_failure.", flush=True)
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:
                 logger.error(f"[checklist] Error in fallback handling: {fallback_error}")
