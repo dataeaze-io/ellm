@@ -12,6 +12,7 @@ from src.backend.core.handler import (
     vectordb_handler,
     generator_handler
 )
+from src.backend.core.config_validation import validate_config
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 
@@ -74,11 +75,15 @@ def validation(config: dict) -> bool:
 
     """
     try:
-
+        valid_config = validate_config(config)
         data_path = validate_data_paths(config)
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
         generator = generator_validate(config=config)
+        if valid_config:
+            logging.info("Configuration validation successful.")
+        else:
+            logging.info("Configuration validation failed.")
         if generator:
             logging.info("Connection to %s generator service successful.", config["PLATFORM"])
         else:
@@ -89,7 +94,7 @@ def validation(config: dict) -> bool:
         else:
             logging.info("Some paths validation failed.")
 
-        to_validate = [data_path,rdbms_textdb,rdbms_user]
+        to_validate = [valid_config,data_path,rdbms_textdb,rdbms_user]
         logging.info("Starting validation of embedding model and vector database...")
         if not config["DISABLE_VECTOR_DB"]:
             embedder = embedding_handler(config=config).test_connection()
