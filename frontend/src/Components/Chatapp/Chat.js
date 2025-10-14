@@ -74,7 +74,7 @@ import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload}
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 import Typo from "typo-js";
-
+import IngestionProgress from "./IngestionProgress";
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -90,7 +90,7 @@ const ChatUI = () => {
   // if (typeof cir_number === 'undefined') {
   //   var circularNumber = '';
   // }
-
+  const [ingestionInProgress, setIngestionInProgress] = useState(false);
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
@@ -473,6 +473,43 @@ const selectedCircularRef = useRef(null);
   }, []);
   
 
+  // Add useEffect to listen for ingestion status changes
+useEffect(() => {
+  let interval;
+
+  const checkIngestionStatus = async () => {
+    try {
+      const response = await fetch(config.INGESTION_PROGRESS);
+      const data = await response.json();
+
+      if (data.status === 'in_progress') {
+        setIngestionInProgress(true);
+      } else if (data.status === 'completed') {
+        setIngestionInProgress(false);
+        // Stop polling when ingestion is complete
+        if (interval) {
+          clearInterval(interval);
+        }
+      } else {
+        // not_started or error
+        setIngestionInProgress(false);
+      }
+    } catch (err) {
+      console.error('Error checking ingestion status:', err);
+      setIngestionInProgress(false);
+    }
+  };
+
+  checkIngestionStatus();
+  interval = setInterval(checkIngestionStatus, 60000);
+
+  return () => {
+    if (interval) {
+      clearInterval(interval);
+    }
+  };
+}, []);
+
   useEffect(() => {
     if (!config.SAAS_DEPLOYMENT) return;
   
@@ -596,7 +633,9 @@ const selectedCircularRef = useRef(null);
     setChatPlaceholder("");
   };
   const getButtonClass = (type) => {
-    return `box ${config.SAAS_DEPLOYMENT && type !== "checklist" ? "disabled-box" : ""}`;
+    const isSaasDisabled = config.SAAS_DEPLOYMENT && type !== "checklist";
+    const isDisabled = isSaasDisabled || ingestionInProgress;
+    return `box ${isDisabled ? "disabled-box" : ""}`;
   };
 
   const placeholderText = () => {
@@ -604,6 +643,7 @@ const selectedCircularRef = useRef(null);
       <div className="containerr">
         <div className="row1">
           <button className={getButtonClass("question")}
+          disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "question" !== "checklist")}
           onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
@@ -652,6 +692,7 @@ const selectedCircularRef = useRef(null);
             </span>
           </button>
           <button className={getButtonClass("references")}
+          disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "references" !== "checklist")}
           onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img
@@ -701,6 +742,7 @@ const selectedCircularRef = useRef(null);
             </span>
           </button>
           <button className={getButtonClass("changes")}
+          disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "changes" !== "checklist")}
           onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
 
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
@@ -746,6 +788,7 @@ const selectedCircularRef = useRef(null);
             </span>
           </button>
           <button className={getButtonClass("checklist")}
+          disabled={ingestionInProgress}
           onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
@@ -793,6 +836,7 @@ const selectedCircularRef = useRef(null);
           </button>
         
           <button className={getButtonClass("circular")}
+            disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "circular" !== "checklist")}
             onClick={() => setInputText("/summary")}>
 
             <img
@@ -898,12 +942,12 @@ const selectedCircularRef = useRef(null);
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box"
-          disabled={selectedRows.length !== 1}
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+          disabled={ingestionInProgress || selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            setSelectedDocuments([]);    
-            setSelectedRows([]);      
+            setSelectedDocuments([]);
+            setSelectedRows([]);
             handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -953,12 +997,12 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-          <button className="box"
-           disabled={selectedRows.length !== 1}
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+           disabled={ingestionInProgress || selectedRows.length !== 1}
            onClick={() => {
              setIsPromptMode(true);
-             setSelectedDocuments([]);   
-             setSelectedRows([]);       
+             setSelectedDocuments([]);
+             setSelectedRows([]);
              handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
            }}>
 
@@ -1004,12 +1048,12 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-          <button className="box"
-          disabled={selectedRows.length !== 1}
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+          disabled={ingestionInProgress || selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            setSelectedDocuments([]); 
-            setSelectedRows([]);      
+            setSelectedDocuments([]);
+            setSelectedRows([]);
             handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -1056,13 +1100,13 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-         
-          <button className="box"
-          disabled={selectedRows.length !== 1}
+
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+          disabled={ingestionInProgress || selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            setSelectedDocuments([]); 
-            setSelectedRows([]);     
+            setSelectedDocuments([]);
+            setSelectedRows([]);
             handleSendMessage(`/summary ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -1115,14 +1159,14 @@ const selectedCircularRef = useRef(null);
             </span>
           </button>
           <button
-            className="box"
-            disabled={selectedRows.length !== 2}
+            className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+            disabled={ingestionInProgress || selectedRows.length !== 2}
             onClick={() => {
               setIsPromptMode(true);
-              setSelectedDocuments([]);   
-              setSelectedRows([]);     
+              setSelectedDocuments([]);
+              setSelectedRows([]);
               setUserMessage("/comparedoc")
-              const [file1, file2] = selectedRows.map(r => r.id); 
+              const [file1, file2] = selectedRows.map(r => r.id);
                 handleCompareDocuments1(file1, file2);
             }}
           >
@@ -6499,6 +6543,19 @@ const handleChatHistoryClick = async (index) => {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
+                    {ingestionInProgress && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        width: '90%',
+                        maxWidth: '600px',
+                        zIndex: 10
+                      }}>
+                        <IngestionProgress />
+                      </div>
+                    )}
 
                     {messages.map((message, index) => (
                       <div
@@ -6884,9 +6941,14 @@ const handleChatHistoryClick = async (index) => {
                       <FontAwesomeIcon
                         icon={faMicrophone}
                         className={`mic-icon ${isListening ? "listening" : ""}`}
-                        onClick={handleMicClick}
-                        title="Speak"
-                        style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
+                        onClick={ingestionInProgress ? null : handleMicClick}
+                        title={ingestionInProgress ? "Data ingestion in progress" : "Speak"}
+                        style={{
+                          marginRight: "10px",
+                          cursor: ingestionInProgress ? "not-allowed" : "pointer",
+                          color: isListening ? "red" : "#333",
+                          opacity: ingestionInProgress ? 0.5 : 1
+                        }}
                       />
                     <div className="input-content">
                     <div className="input-wrapper">
@@ -6907,9 +6969,9 @@ const handleChatHistoryClick = async (index) => {
                         value={inputText}
                         onChange={handleInputChange}
                         onKeyDown={handleInputKeyDown}
-                        placeholder="Enter your query"
+                        placeholder={ingestionInProgress ? "Data ingestion in progress..." : "Enter your query"}
                         className="input-box"
-                        disabled={isLoading}
+                        disabled={isLoading || ingestionInProgress}
                         spellCheck={true} 
                       />  
                       {config.SAAS_DEPLOYMENT && (
@@ -7095,6 +7157,11 @@ const handleChatHistoryClick = async (index) => {
                         id="autoclick"
                         onClick={() => handleSendMessage()}
                         className="send-button"
+                        disabled={isLoading || ingestionInProgress}
+                        style={{
+                          opacity: (isLoading || ingestionInProgress) ? 0.5 : 1,
+                          cursor: (isLoading || ingestionInProgress) ? 'not-allowed' : 'pointer'
+                        }}
                       >
                         <div className="send-button-image">
                           <img
