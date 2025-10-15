@@ -3676,3 +3676,59 @@ input:focus:invalid, textarea:focus:invalid {
 .summary-item {
   margin-bottom: 4px;
 }
+
+/* Graph Ingestion Progress Message */
+.graph-ingestion-message {
+  cursor: pointer;
+  color: #3b82f6;
+  font-size: 0.85rem;
+  margin-right: 178px;
+  text-decoration: underline;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-top: 11px;
+}
+
+.graph-ingestion-message:hover {
+  color: #2563eb;
+}
+
+/* Graph Progress Modal */
+.graph-progress-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.graph-progress-modal-content {
+  background-color: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 700px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.graph-progress-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: #6b7280;
+}
+
+.graph-progress-modal-title {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #1f2937;
+  font-size: 1.5rem;
+}
