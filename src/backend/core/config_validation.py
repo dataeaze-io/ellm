@@ -1,4 +1,4 @@
-import tomllib
+# import tomllib
 from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field, field_validator, model_validator
 from enum import Enum
@@ -383,8 +383,8 @@ def validate_config(config: Any) -> tuple[bool, str]:
     except FileNotFoundError:
         return False, "Configuration file not found."
     
-    except tomllib.TOMLDecodeError as e:
-        return False, f"TOML Decode Error: {e}"
+    # except tomllib.TOMLDecodeError as e:
+    #     return False, f"TOML Decode Error: {e}"
     
     except Exception as e:
         return False, f"Validation Error: {e}"
