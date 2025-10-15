@@ -49,8 +49,8 @@ function NavigationLinks({
           Contact Us
         </div>
       </div>
-      <button className="demo-button" onClick={handleDemoButtonClick}>
-        Get a Demo
+      <button className="demo-button" onClick={() => handleLinkClick("pricing")}>
+      Get Complieaze
       </button>
     </nav>
   );
@@ -93,12 +93,17 @@ function NavbarComponent() {
     }
   };
 
+  const handleLinkClick = (sectionId) => {
+    scrollToSection(sectionId);
+    setSidebarOpen(false);
+  };
+
   const toggleSidebar = () => {
     setSidebarOpen(!isSidebarOpen);
   };
 
   const handleDemoButtonClick = () => {
-    window.location.href = "/google/login";
+    window.location.href = "/login";
   };
 
   return (
@@ -115,8 +120,8 @@ function NavbarComponent() {
           >
             <span style={{ color: "#4FC2C9" }}>Compli</span>e<span style={{ color: "#000" }}>aze</span>
           </div>
-          <button className="demo-button" onClick={handleDemoButtonClick}>
-            Get a Demo
+          <button className="demo-button" onClick={() => handleLinkClick("pricing")}>
+          Get Complieaze
           </button>
           <button className="breadcrumb-toggle" onClick={toggleSidebar}>
             {isSidebarOpen ? (
