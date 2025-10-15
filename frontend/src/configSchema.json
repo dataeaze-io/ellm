@@ -88,7 +88,8 @@
           "RBAC_UPDATE_USER_TOKEN_STATE": { "type": "string" },
           "RBAC_DELETE_USER_TOKEN_USAGE": { "type": "string" },
           "RBAC_EDIT_USER_TOKEN_USAGE": { "type": "string" },
-          "INGESTION_PROGRESS": { "type": "string"}
+          "INGESTION_PROGRESS": { "type": "string"},
+          "GRAPH_INGESTION_PROGRESS": { "type": "string"}
 
         },
         "additionalProperties": false
@@ -180,7 +181,8 @@
           "RBAC_UPDATE_USER_TOKEN_STATE": { "type": "string" },
           "RBAC_DELETE_USER_TOKEN_USAGE": { "type": "string" },
           "RBAC_EDIT_USER_TOKEN_USAGE": { "type": "string" },
-          "INGESTION_PROGRESS": { "type": "string"}
+          "INGESTION_PROGRESS": { "type": "string"},
+          "GRAPH_INGESTION_PROGRESS": { "type": "string"}
         },
         "additionalProperties": false
       }
@@ -188,4 +190,3 @@
     "required": ["development", "production"],
     "additionalProperties": false
   }
-  
