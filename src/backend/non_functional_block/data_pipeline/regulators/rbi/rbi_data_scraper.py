@@ -42,18 +42,12 @@ class RbiDataScraper(AbstractDataScraper):
             for row in table:
                 # Handle subject with error checking
                 subject_elem = row.find('span', class_='mtm_list_item_heading truncatedContent font-resized')
-                print("subject", subject_elem,flush=True)
-                if subject_elem:
-                    subject.append(subject_elem.get_text(strip=True))
-                else:
-                    subject.append('')
+                subject.append(subject_elem.get_text(strip=True) if subject_elem else '')
                 
                 # Handle html links with error checking
                 link_elem = row.find('a')
-                if link_elem and link_elem.get('href'):
-                    html_links.append(link_elem.get('href'))
-                else:
-                    html_links.append('')
+                html_link = link_elem.get('href') if link_elem and link_elem.get('href') else ''
+                html_links.append(html_link)
                 
                 # Handle dates with error checking
                 date_elem = row.find('span')
@@ -68,7 +62,18 @@ class RbiDataScraper(AbstractDataScraper):
                 # Handle pdf links with error checking
                 pdf_elem = row.find('a', class_='matomo_download')
                 if pdf_elem and pdf_elem.get('href'):
-                    pdf_links.append(pdf_elem.get('href'))
+                    pdf_href = pdf_elem.get('href')
+                    # Check if it's a relative URL
+                    if pdf_href.startswith('/'):
+                        pdf_href = 'https://website.rbi.org.in' + pdf_href
+                    pdf_links.append(pdf_href)
+                elif html_link:
+                    # If no direct PDF link, try to extract from the HTML page
+                    try:
+                        extracted_pdf = self.get_pdf_circular_link(html_link)
+                        pdf_links.append(extracted_pdf if extracted_pdf else '')
+                    except:
+                        pdf_links.append('')
                 else:
                     pdf_links.append('')
             
@@ -161,13 +166,18 @@ class RbiDataScraper(AbstractDataScraper):
             if download_wrapper and len(download_wrapper) > 0:
                 pdf_link_elem = download_wrapper[0].find('a')
                 if pdf_link_elem and pdf_link_elem.attrs.get('href'):
-                    return pdf_link_elem.attrs['href']
+                    pdf_href = pdf_link_elem.attrs['href']
+                    
+                    # FIX: Convert relative URL to absolute URL
+                    if pdf_href.startswith('/'):
+                        pdf_href = 'https://website.rbi.org.in' + pdf_href
+                    return pdf_href
             
             # If we get here, something is missing
-            logger.bind(phase="data_scrapping").error("PDF link not found in the circular page")
+            logger.bind(phase="data_scrapping").error(f"PDF link not found in the circular page: {html_link}")
             return None
         except Exception as e:
-            logger.bind(phase="data_scrapping").error(f"Error getting PDF link: {e}")
+            logger.bind(phase="data_scrapping").error(f"Error getting PDF link from {html_link}: {e}")
             return None
 
     
