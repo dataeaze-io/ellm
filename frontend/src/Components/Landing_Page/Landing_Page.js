@@ -34,6 +34,7 @@ function LandingPage() {
     message: "",
   });
 
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prevData) => ({ ...prevData, [name]: value }));
@@ -132,57 +133,39 @@ function LandingPage() {
       }
     };
   }, []);
-  //   useEffect(() => {
-  //     const options = {
-  //       root: null,
-  //       rootMargin: "0px",
-  //       threshold: 0.5, 
-  //     };
+  const [showMore, setShowMore] = useState(false);
 
-  //     const observer = new IntersectionObserver((entries) => {
-  //       entries.forEach((entry) => {
-  //         if (entry.isIntersecting) {
-  //           setIsVideoPlaying(true);
-  //         } else {
-  //           setIsVideoPlaying(false);
-  //         }
-  //       });
-  //     }, options);
+  // Features for enterprise
+  const enterpriseFeatures = [
+    "Works in customer tenant – private documents can be uploaded securely",
+    "Choice of Models: Llama4, Phi4, GPT-4.1, DeepSeekV3",
+    "Choice of Inference Providers: Azure AI Studio, Cerebras, Groq, SambaNova",
+    "Audit Checklist and audit steps generations",
+    "Document Comparator",
+    "Q & A based on RAG on regulatory/internal documents",
+    "Knowledge Graph for navigation",
+    "Document Summaries",
+    "Change summary between two documents",
+    "Referencing document extraction",
+    "Document Aggregator (RBI, SEBI, IRDAI, NPCI, etc.)",
+    "Pre-populated database for seven Indian regulators",
+    "Automated data pipeline for updated regulations",
+    "Tool Selector Agentic Workflow",
+    "API for integration with downstream apps",
+    "Available on Azure Marketplace as Managed Application",
+    "Conversational interface with text and voice input",
+    "Role-based access control",
+  ];
 
-  //   //   if (videoRef.current) {
-  //   //     observer.observe(videoRef.current);
-  //   //   }
-
-  //   //   return () => {
-  //   //     if (videoRef.current) {
-  //   //       observer.unobserve(videoRef.current);
-  //   //     }
-  //   //   };
-  //   // }, [videoRef]);
-  //   const handleVideoEnded = () => {
-  //     if (videoRef.current) {
-  //       videoRef.current.play();
-  //     }
-  //   };
-
-  //   if (videoRef.current) {
-  //     observer.observe(videoRef.current);
-  //     videoRef.current.addEventListener('ended', handleVideoEnded);
-  //   }
-
-  //   return () => {
-  //     if (videoRef.current) {
-  //       observer.unobserve(videoRef.current);
-  //       videoRef.current.removeEventListener('ended', handleVideoEnded);
-  //     }
-  //   };
-  // }, [videoRef]);
+  const visibleFeatures = showMore
+    ? enterpriseFeatures
+    : enterpriseFeatures.slice(0, 5);
 
   const handleCardClick = (cardId) => {
     setActiveCard(cardId === activeCard ? null : cardId);
   };
   const handleDemoButtonClick = () => {
-    window.location.href = "/microsoft/login";
+    window.location.href = "/login";
   };
 
   return (
@@ -195,12 +178,7 @@ function LandingPage() {
           <section id="home" className="home-section">
             <h1 className="homeText">
               A GenAI assistant to make regulatory compliance easy.
-              <button
-                className="demo-buttonApp"
-                onClick={() => handleDemoButtonClick()}
-              >
-                Get a Demo
-              </button>
+             
             </h1>
             <div className="col-12 cardProperty">
               <div className="col-4 cardView">
@@ -367,74 +345,67 @@ function LandingPage() {
                 Built with Foundation Models, Gen AI, Machine Learning, NLP
               </span>
             </div>
-            <div className="col-12 singleCardContainer" style={{}}>
-              <div className="cardWrapper">
-                <div className="col-4">
-                  <img src={assistant} alt="Logo" loading="lazy" />
-                  <h1>Assistant</h1>
-                  <span className="cardText">
-                    As a knowledge-assistant helps find information needed from
-                    a database of regulatory documents like acts, rules,
-                    regulations, master circulars, circular and notifications.
-                    The interface is chat based and the answers are supported by
-                    references.
-                  </span>
-                </div>
-                <div className="col-4">
-                  <img src={consultant} alt="Logo" loading="lazy" />
-                  <h1>Consultant</h1>
-                  <span className="cardText">
-                    The AI assists with, Alerts on impactful regulatory changes,
-                    Enlist the actions to be taken along with deadlines, Explain
-                    the regulatory change in the notification, Build a knowledge
-                    graph of the ever-changing rules to enable querying for
-                    applicability, impact, timelines of the rules
-                  </span>
-                </div>
-                <div className="col-4">
-                  <img src={analyst} alt="Logo" loading="lazy" />
-                  <h1>Analyst</h1>
-                  <span className="cardText">
-                    Help analyze the numbers periodically published by
-                    regulatory bodies like NAVs, indexes etc in a natural
-                    language interface. The system can generate plots and human
-                    readable summaries in addition to tabular output.
-                  </span>
-                </div>
-              </div>
-            </div>
-            {/* <div className="col-12 singleCardContainer" style={{}}>
-          <div className="cardWrapper">
-            <div className="custom-cardd">
-              <img src={assistant} alt="Logo" />
-              <h1>Assistant</h1>
-              <span className="cardText">
-              Find info from regulatory documents with chat
-              </span>
-            </div>
-            <div className="custom-cardd">
-              <img src={consultant} alt="Logo" />
-              <h1>consultant</h1>
-              <span className="cardText">
-              Query and plot the indexes
-              </span>
-            </div>
-            <div className="custom-cardd">
-              <img src={analyst} alt="Logo" />
-              <h1>Analyst</h1>
-              <span className="cardText">
-              Explain the regulatory changes
-              </span>
-            </div>
-            <div className="custom-cardd">
-              <img src={tutor} alt="Logo" />
-              <h1>Tutor</h1>
-              <span className="cardText">
-              Learn with quizzes
-              </span>
-            </div>
-          </div>
-        </div> */}
+            <div className="col-12 singleCardContainer">
+      <div className="cardWrapper">
+        {/* Basic */}
+        <div className="col-4 feature-card">
+          <h1>Basic</h1>
+          <ul className="cardText">
+            <li>
+              Audit Checklist generation powered by RegLLM (
+              <a
+                href="https://huggingface.co/dataeaze/RegLLM-v2-ChecklistPointsExtractor-Llama-3.2-3B"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                fine tuned small language model
+              </a>
+              )
+            </li>
+            <li>Q &amp; A powered by Perplexity Sonar API</li>
+            <li>Available on App Source Marketplace as SaaS</li>
+          </ul>
+        </div>
+
+        {/* Premium */}
+        <div className="col-4 feature-card">
+          <h1>Premium</h1>
+          <ul className="cardText">
+            <li>
+              Audit Checklist generation powered by RegLLM (
+              <a
+                href="https://huggingface.co/dataeaze/RegLLM-v2-ChecklistPointsExtractor-Llama-3.2-3B"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                fine tuned small language model
+              </a>
+              )
+            </li>
+            <li>Q &amp; A powered by Perplexity Sonar API</li>
+            <li>Available on Azure Marketplace as SaaS</li>
+            <li>As a rough estimate, 1 page ≈ 1000 tokens</li>
+          </ul>
+        </div>
+
+        {/* Enterprise */}
+        <div className="col-4 feature-card">
+          <h1>Enterprise</h1>
+          <ul className="cardText">
+            {visibleFeatures.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+          <button
+            className="toggle-btn"
+            onClick={() => setShowMore((prev) => !prev)}
+          >
+            {showMore ? "Show Less" : "Show More"}
+          </button>
+        </div>
+      </div>
+    </div>
+  
             <div className="col-12 backgroundCurve">
               <div className="nextText">
                 <span>Ready to take the next step?</span>
@@ -643,125 +614,83 @@ function LandingPage() {
               ))}
             </div>
           </div>
-          {/* <div className=" singleCardContainerr" style={{}}>
-        <div className="cardWrapperr">
-            <div className="custom-card">
-              <img src={detection} alt="Logo" />
-              <h3>Deep Learning Powered Intrusion Detection</h3>
-              <span className="cardText">
-              Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.
-              </span>
-            </div>
-            <div className="custom-card">
-              <img src={telecom} alt="Logo" />
-              <h3>Machine Learning for Telecom</h3>
-              <span className="cardText">
-              Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.
-              </span>
-            </div>
-            <div className="custom-card">
-              <img src={security} alt="Logo" />
-              <h3>Computer Vision for security of personnel</h3>
-              <span className="cardText">
-              AI on edge solution for security with person reidentification, multi camera tracking, real time alerting on security incidents.
-              </span>
-            </div>
-            <div className="custom-card">
-              <img src={safety} alt="Logo" />
-              <h3>Computer Vision for worker safety</h3>
-              <span className="cardText">
-              Computer vision based application tailored for industrial safety - monitoring danger zones, security compliance, alerting on accident prone objects like forklifts.
-              </span>
-            </div>
-            <div className="custom-card">
-              <img src={geospatial} alt="Logo" />
-              <h3>Deep Learning for geospatial imagery</h3>
-              <span className="cardText">
-              Deep learning for geo-spatial data for applications like accident risk prediction, encroachment detection using geo-spatial data.
-              </span>
-            </div>
-          </div>
-          </div> */}
+         
           <section id="pricing" className="pricing-section">
-            <div className="col-12 pricingBackgroundcurve">
-              <div style={{ paddingTop: "100px" }}>
-                <span>We have custom solution as per </span>
-                <br />
-                <span>your needs.</span>
-                <br />
-              </div>
-            </div>
-            <div className="pricing-cards">
-              <div className="pricing-card basic">
-                <h2>Basic</h2>
-                <hr className="header-line"></hr>
-                <div className="content">
-                  <span>Web hosting on AWS </span>
-                  <br />
-                  <span>platform, with LLMs</span>
-                  <br />
-                  <span>from AWS Bedrock </span>
-                  <br />
-                  <span>like Claude</span>
-                  {/* <br />
-                  <br />
-                  <br /> */}
-                  <div className="hrLine-below"></div>
-                  {/* <span>0.24 USD per 1K tokens</span>
-                  <br />
-                  <span style={{ textAlign: "center" }}>OR</span>
-                  <br />
-                  <span>0.00390 USD per request per </span>
-                  <br />
-                  <span>second</span> */}
-                </div>
-              </div>
+  <div className="col-12 pricingBackgroundcurve">
+    <div style={{ paddingTop: "100px" }}>
+      <span>We have custom solution as per </span>
+      <br />
+      <span>your needs.</span>
+      <br />
+    </div>
+  </div>
 
-              <div className="pricing-card premium">
-                <h2>Premium</h2>
-                <hr className="header-line"></hr>
-                <div className="content">
-                  <span>Self-hosted deployment in </span>
-                  <br />
-                  <span> AWS public or private cloud,</span>
-                  <br />
-                  <span> with "RegLLM", an open LLM </span>
-                  <br />
-                  <span>adapted and fine tuned </span>
-                  <br />
-                  <span>for regulatory compliance</span>
-                  <div className="hrLine-below"></div>
-                  {/* <span>0.96 USD per 1K tokens</span>
-                  <br />
-                  <span>OR</span>
-                  <br />
-                  <span>0.01560 USD per request</span>
-                  <br />
-                  <span>per second</span> */}
-                </div>
-              </div>
+  <div className="pricing-cards">
+    {/* BASIC PLAN */}
+    <a href="/basic-plan" className="pricing-card basic">
+    <img
+                src="mircrosoft_appsource.webp"
+                alt="Basic Plan"
+                className="pricing-card-image"
+              />
+      <h2>Basic</h2>
+      <h4 className="price-model">Complieaze-Lite-Appsource</h4>
+      <hr className="header-line" />
+      <div className="content-card">
+        <p className="price-text"><strong>Pricing:</strong> $10 for 10 million tokens (fixed)</p>
+        <div className="hrLine-below"></div>
+      </div>
+    </a>
 
-              <div className="pricing-card enterprise">
-                <h2>Enterprise</h2>
-                <hr className="header-line"></hr>
-                <div>
-                  <span>"RegLLM" model can be </span>
-                  <br />
-                  <span>adapted to work on </span>
-                  <br />
-                  <span>enterprise private data and</span>
-                  <br />
-                  <span> fine tuned as per your specific</span>
-                  <br />
-                  <span> Customisation to use cases </span>
-                  <br />
-                  <span>business use cases.</span>
-                  <div className="hrLine-below"></div>
-                  {/* <span>Contact sales</span> */}
-                </div>
-              </div>
-            </div>
-          </section>
+    {/* PREMIUM PLAN */}
+    <a
+      href="https://azuremarketplace.microsoft.com/en-us/marketplace/apps/dataeazesystemspvtltd1720620091242.complieaze_saas?tab=Overview"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="pricing-card premium"
+    >
+       <img
+                src="microsoft_azure_marketplace.webp"
+                alt="Basic Plan"
+                className="pricing-card-image"
+              />
+      <h2>Premium</h2>
+      <h4 className="price-model">Complieaze-Lite</h4>
+      <hr className="header-line" />
+      <div className="content">
+        <p className="price-text"><strong>Pricing:</strong></p>
+        <ul>
+          <li>$10 per month for I</li>
+          <li>$1 per 1 million tokens (pay-as-you-go)</li>
+          <li>Special discounts for auditors & compliance officers</li>
+        </ul>
+        <div className="hrLine-below"></div>
+      </div>
+    </a>
+
+    {/* ENTERPRISE PLAN */}
+    <a
+      href="https://azuremarketplace.microsoft.com/en-us/marketplace/apps/dataeazesystemspvtltd1720620091242.complieaze-id?tab=Overview"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="pricing-card enterprise"
+    >
+       <img
+                src="microsoft_azure_marketplace.webp"
+                alt="Basic Plan"
+                className="pricing-card-image"
+              />
+      <h2>Enterprise</h2>
+      <h4 className="price-model">Complieaze</h4>
+      <hr className="header-line" />
+      <div className="content">
+        <p className="price-text"><strong>Pricing:</strong> $1000/month + Azure infrastructure costs</p>
+        <div className="hrLine-below"></div>
+      </div>
+    </a>
+  </div>
+</section>
+
           <section id="contact" className="contact-section">
             <div
               style={{
@@ -773,7 +702,7 @@ function LandingPage() {
                 marginBottom: "-25px",
               }}
             >
-              <span style={{ marginBottom: "10px" }}>Get complieaze demo</span>
+              <span style={{ marginBottom: "10px" }}>Get complieaze </span>
               <br />
               <div
                 style={{

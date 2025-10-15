@@ -1849,6 +1849,7 @@ flex-direction: column;
 margin: 10px;
 }
 .chat-messages {
+position: relative;
 flex-grow: 1;
 /* margin-top: -14px; */
 padding: 10px;

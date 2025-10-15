@@ -103,6 +103,11 @@ class Question(DZCommand):
                 tool_selected="broad",
                 username=session["email"]
             )
+            from flask import Response
+            if isinstance(response, Response):
+                logger.info("Detected Flask Response object from RAG (handle_textdb_failure). Returning directly.", flush=True)
+                return response  # ✅ stop here — don't continue
+
             end = time.time()
             
             logger.info(f"Time taken for entire process: {end - start}", flush=True)
@@ -128,7 +133,10 @@ class Question(DZCommand):
                 cfg = kwargs["cfg"]
                 regulators = get_regulators(session,cfg)
                 public_regulators = cfg.get("PUBLIC_REGULATORS", [])
-                if any(r.lower() in public_regulators for r in regulators):
+                # Split regulators string by "', '" to get list of regulator names
+                regulators_list = regulators.split("', '")
+                if any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators_list):
+                    print("✅ Public regulator detected in exception handler, calling handle_textdb_failure.",flush=True)
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:
                 logger.error(f"[question] Error in fallback handling: {fallback_error}")

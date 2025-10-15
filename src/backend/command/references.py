@@ -9,6 +9,7 @@ from src.backend.non_functional_block.rbac.access_required import access_require
 from src.backend.utils.tracer import trace
 from src.backend.utils.db_ingestion_status import check_graph_db_ingestion_status
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.get_regulators import get_regulators
 
 logger = logger.bind(phase="application")
 
@@ -240,9 +241,17 @@ class References(DZCommand):
         except Exception as e:
             logger.error(f"Error in References command: {e}", exc_info=True)
             try:
-                return check_graph_db_ingestion_status(kwargs)
+                session = kwargs["session"]
+                cfg = kwargs["cfg"]
+                regulators = get_regulators(session, cfg)
+                public_regulators = cfg.get("PUBLIC_REGULATORS", [])
+                # Split regulators string by "', '" to get list of regulator names
+                regulators_list = regulators.split("', '")
+                if any(r.lower() in [p.lower() for p in public_regulators] for r in regulators_list):
+                    return check_graph_db_ingestion_status(kwargs)
             except Exception as ingestion_error:
-                logger.error(f"Error in ingestion status check: {ingestion_error}", exc_info=True)
+                logger.error(f"[references] Error in fallback handling: {ingestion_error}", exc_info=True)
+
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",

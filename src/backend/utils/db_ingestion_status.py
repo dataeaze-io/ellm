@@ -11,7 +11,8 @@ def handle_textdb_failure(kwargs):
         """
         try:
             cfg = kwargs.get("cfg", {})
-            regulators = get_regulators(kwargs["session"])  # e.g., "rbi", "ibbi"
+            session = kwargs.get("session")
+            regulators = get_regulators(session,cfg)  # e.g., "rbi", "ibbi"
             if regulators:
                 regulator_key = regulators.upper()  # "RBI"
                 required_key = f"{regulator_key}_COUNT"
@@ -35,7 +36,7 @@ def handle_textdb_failure(kwargs):
                             "content_type": "DzTextUiComponent",
                             "content": {
                                 "asstresponse": (
-                                    f"Data ingestion is in progress for regulator '{regulators}'. "
+                                    f"Data ingestion is in progress for regulator {regulators.upper()}. "
                                 )
                             },
                         }
