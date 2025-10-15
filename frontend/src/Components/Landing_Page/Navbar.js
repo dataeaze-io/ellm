@@ -93,6 +93,11 @@ function NavbarComponent() {
     }
   };
 
+  const handleLinkClick = (sectionId) => {
+    scrollToSection(sectionId);
+    setSidebarOpen(false);
+  };
+
   const toggleSidebar = () => {
     setSidebarOpen(!isSidebarOpen);
   };
