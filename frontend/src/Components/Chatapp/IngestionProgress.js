@@ -26,7 +26,7 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
         required_relationships: cachedGraphProgressData.total_relationships_expected || 0,
         message: cachedGraphProgressData.message || "",
         status: cachedGraphProgressData.status || "not_started",
-        regulator: "Graph Database",
+        regulator: "Nodes and Relationship Database",
         eta_formatted: cachedGraphProgressData.eta_formatted || "Calculating...",
         eta_seconds: cachedGraphProgressData.eta_seconds,
       });
@@ -184,13 +184,33 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
 
           {/* Expandable Content - Hidden when collapsed */}
           <div className="expandable-content">
-            <div className="document-count">
-              <span className="count-label">Documents Processed</span>
-              <span className="count-value">
-                {progress.current_count}{" "}
-                <span className="count-total">/ {progress.required_count}</span>
-              </span>
-            </div>
+            {/* For graph progress, show nodes and relationships separately */}
+            {cardId === "graph" ? (
+              <>
+                <div className="document-count">
+                  <span className="count-label">Nodes Ingested</span>
+                  <span className="count-value">
+                    {progress.current_count}{" "}
+                    <span className="count-total">/ {progress.required_count}</span>
+                  </span>
+                </div>
+                <div className="document-count">
+                  <span className="count-label">Relationships Ingested</span>
+                  <span className="count-value">
+                    {progress.current_relationships}{" "}
+                    <span className="count-total">/ {progress.required_relationships}</span>
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="document-count">
+                <span className="count-label">Documents Processed</span>
+                <span className="count-value">
+                  {progress.current_count}{" "}
+                  <span className="count-total">/ {progress.required_count}</span>
+                </span>
+              </div>
+            )}
 
             {isInProgress && progress.eta_formatted && (
               <div className="eta-section">
@@ -206,8 +226,10 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
             {isCompleted && (
               <div className="completion-message">
                 <p>
-                  ✓ All {progress.required_count} documents have been successfully
-                  processed!
+                  ✓ {cardId === "graph"
+                    ? `All ${progress.required_count} nodes and ${progress.required_relationships} relationships have been successfully ingested!`
+                    : `All ${progress.required_count} documents have been successfully processed!`
+                  }
                 </p>
               </div>
             )}
