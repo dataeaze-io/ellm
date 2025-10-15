@@ -1,48 +1,229 @@
 import { useState, useEffect } from "react";
-import { CheckCircle, Clock, AlertCircle } from "lucide-react";
+import { CheckCircle, Clock, AlertCircle, ChevronDown } from "lucide-react";
 import "./IngestionProgress.css"; // ✅ import external CSS
 import config from "../../config";
 
-export default function IngestionProgress() {
-  const [progress, setProgress] = useState(null);
+export default function IngestionProgress({ modalMode = false, cachedGraphProgressData = null }) {
+  const [databaseProgress, setDatabaseProgress] = useState(null);
+  const [azureProgress, setAzureProgress] = useState(null);
+  const [graphProgress, setGraphProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [expandedCards, setExpandedCards] = useState({
+    database: false,
+    azure: false,
+    graph: false,
+  });
 
   useEffect(() => {
+    // In modal mode with cached data, use it immediately
+    if (modalMode && cachedGraphProgressData) {
+      setGraphProgress({
+        progress_percentage: cachedGraphProgressData.overall_progress_percentage || 0,
+        current_count: cachedGraphProgressData.current_nodes || 0,
+        required_count: cachedGraphProgressData.total_nodes_expected || 0,
+        current_relationships: cachedGraphProgressData.current_relationships || 0,
+        required_relationships: cachedGraphProgressData.total_relationships_expected || 0,
+        message: cachedGraphProgressData.message || "",
+        status: cachedGraphProgressData.status || "not_started",
+        regulator: "Graph Database",
+        eta_formatted: cachedGraphProgressData.eta_formatted || "Calculating...",
+        eta_seconds: cachedGraphProgressData.eta_seconds,
+      });
+      setLoading(false);
+      return; // Don't fetch or poll in modal mode
+    }
+
     const fetchProgress = async () => {
       try {
         setError(null);
-        const response = await fetch(config.INGESTION_PROGRESS);
 
-        if (!response.ok) throw new Error("Failed to fetch progress");
+        // Fetch both APIs in parallel for faster response
+        const [ingestionResponse, graphResponse] = await Promise.all([
+          fetch(config.INGESTION_PROGRESS),
+          fetch(config.GRAPH_INGESTION_PROGRESS)
+        ]);
 
-        const data = await response.json();
+        // Process ingestion_progress API (database + azure)
+        if (ingestionResponse.ok) {
+          const data = await ingestionResponse.json();
 
-        setProgress({
-          progress_percentage: data.overall_progress_percentage || 0,
-          current_count: data.total_current_count || 0,
-          required_count: data.total_required_count || 0,
-          message: data.message || "",
-          status: data.status || "not_started",
-          regulator: "All Regulators",
-          eta_formatted: data.eta_formatted || "Calculating...",
-          eta_seconds: data.eta_seconds,
-        });
+          // Extract database_ingestion progress
+          if (data.database_ingestion) {
+            setDatabaseProgress({
+              progress_percentage: data.database_ingestion.overall_progress_percentage || 0,
+              current_count: data.database_ingestion.total_current_count || 0,
+              required_count: data.database_ingestion.total_required_count || 0,
+              message: data.database_ingestion.message || "",
+              status: data.database_ingestion.status || "not_started",
+              regulator: "All Regulators",
+              eta_formatted: data.database_ingestion.eta_formatted || "Calculating...",
+              eta_seconds: data.database_ingestion.eta_seconds,
+            });
+          }
+
+          // Extract azure_search_migration progress
+          if (data.azure_search_migration) {
+            setAzureProgress({
+              progress_percentage: data.azure_search_migration.overall_progress_percentage || 0,
+              current_count: data.azure_search_migration.total_current_count || 0,
+              required_count: data.azure_search_migration.total_expected_count || 0,
+              message: data.azure_search_migration.message || "",
+              status: data.azure_search_migration.status || "not_started",
+              regulator: "All Regulators Index",
+              eta_formatted: data.azure_search_migration.eta_formatted || "Calculating...",
+              eta_seconds: data.azure_search_migration.eta_seconds,
+            });
+          }
+        }
+
+        // Process graph_ingestion_progress API
+        if (graphResponse.ok) {
+          const graphData = await graphResponse.json();
+
+          setGraphProgress({
+            progress_percentage: graphData.overall_progress_percentage || 0,
+            current_count: graphData.current_nodes || 0,
+            required_count: graphData.total_nodes_expected || 0,
+            current_relationships: graphData.current_relationships || 0,
+            required_relationships: graphData.total_relationships_expected || 0,
+            message: graphData.message || "",
+            status: graphData.status || "not_started",
+            regulator: "Nodes and Relationship Database",
+            eta_formatted: graphData.eta_formatted || "Calculating...",
+            eta_seconds: graphData.eta_seconds,
+          });
+        }
 
         setLoading(false);
       } catch (err) {
+        console.error("Error fetching progress:", err);
         setError(err.message);
         setLoading(false);
       }
     };
 
     fetchProgress();
-    const interval = setInterval(fetchProgress, 2000);
+    const interval = setInterval(fetchProgress, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [modalMode, cachedGraphProgressData]);
 
-  if (!loading && (!progress || progress.status === "completed")) return null;
+  // Toggle expand/collapse
+  const toggleCard = (cardId) => {
+    setExpandedCards(prev => ({
+      ...prev,
+      [cardId]: !prev[cardId]
+    }));
+  };
 
+  // Helper functions for status
+  const getStatusIcon = (status) => {
+    if (status === "completed")
+      return <CheckCircle className="text-green-600" size={20} />;
+    if (status === "in_progress")
+      return <Clock className="text-blue-600 animate-spin" size={20} />;
+    return <Clock className="text-gray-400" size={20} />;
+  };
+
+  const getStatusColor = (status) => {
+    if (status === "completed") return "completed";
+    if (status === "in_progress") return "in_progress";
+    return "not_started";
+  };
+
+  const getStatusText = (status) => {
+    if (status === "completed") return "Completed";
+    if (status === "in_progress") return "In Progress";
+    return "Not Started";
+  };
+
+  // Render progress box component
+  const renderProgressBox = (progress, title, cardId) => {
+    if (!progress || progress.status === "completed") return null;
+
+    const isCompleted = progress.status === "completed";
+    const isInProgress = progress.status === "in_progress";
+    const isExpanded = expandedCards[cardId];
+
+    return (
+      <div className={`ingestion-progress-container ${getStatusColor(progress.status)}`}>
+        <div
+          className={`progress-box ${isExpanded ? 'expanded' : 'collapsed'}`}
+          onClick={() => toggleCard(cardId)}
+        >
+          {/* Compact Header - Always Visible */}
+          <div className="compact-header">
+            <div className="compact-title-section">
+              <div className="progress-header" style={{ marginBottom: 0 }}>
+                <div className="header-left">
+                  <h3 className="progress-title">{title}</h3>
+                  <p className="progress-regulator">{progress.regulator}</p>
+                </div>
+                <div className="status-badge">
+                  {getStatusIcon(progress.status)}
+                  <span className={`status-text ${getStatusColor(progress.status)}`}>
+                    {getStatusText(progress.status)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Progress Bar - Always Visible */}
+          <div className="compact-progress-section">
+            <div className="compact-progress-bar">
+              <div
+                className={`compact-progress-fill ${getStatusColor(progress.status)}`}
+                style={{ width: `${progress?.progress_percentage ?? 0}%` }}
+              />
+            </div>
+            <span className="compact-percentage">
+              {(progress?.progress_percentage ?? 0).toFixed(2)}%
+            </span>
+          </div>
+
+          {/* Expandable Content - Hidden when collapsed */}
+          <div className="expandable-content">
+            <div className="document-count">
+              <span className="count-label">Documents Processed</span>
+              <span className="count-value">
+                {progress.current_count}{" "}
+                <span className="count-total">/ {progress.required_count}</span>
+              </span>
+            </div>
+
+            {isInProgress && progress.eta_formatted && (
+              <div className="eta-section">
+                <span className="eta-label">Estimated Time Remaining</span>
+                <span className="eta-value">{progress.eta_formatted}</span>
+              </div>
+            )}
+
+            <div className="progress-message">
+              <p>{progress.message}</p>
+            </div>
+
+            {isCompleted && (
+              <div className="completion-message">
+                <p>
+                  ✓ All {progress.required_count} documents have been successfully
+                  processed!
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Collapse/Expand Indicator */}
+          <div className="collapse-indicator">
+            <span>{isExpanded ? 'Click to collapse' : 'Click for details'}</span>
+            <ChevronDown size={14} />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Show error if fetch failed
   if (error) {
     return (
       <div className="ingestion-progress-container error">
@@ -58,7 +239,8 @@ export default function IngestionProgress() {
     );
   }
 
-  if (loading || !progress) {
+  // Show loading only during initial fetch
+  if (loading) {
     return (
       <div className="ingestion-progress-container">
         <div className="progress-box">
@@ -68,88 +250,39 @@ export default function IngestionProgress() {
     );
   }
 
-  const isCompleted = progress.status === "completed";
-  const isInProgress = progress.status === "in_progress";
-
-  const getStatusIcon = () => {
-    if (isCompleted)
-      return <CheckCircle className="text-green-600" size={20} />;
-    if (isInProgress)
-      return <Clock className="text-blue-600 animate-spin" size={20} />;
-    return <Clock className="text-gray-400" size={20} />;
-  };
-
-  const getStatusColor = () => {
-    if (isCompleted) return "completed";
-    if (isInProgress) return "in_progress";
-    return "not_started";
-  };
-
-  const getStatusText = () => {
-    if (isCompleted) return "Completed";
-    if (isInProgress) return "In Progress";
-    return "Not Started";
-  };
-
-  return (
-    <div className={`ingestion-progress-container ${getStatusColor()}`}>
-      <div className="progress-box">
-        <div className="progress-header">
-          <div className="header-left">
-            <h3 className="progress-title">Data Ingestion</h3>
-            <p className="progress-regulator">{progress.regulator}</p>
-          </div>
-          <div className="status-badge">
-            {getStatusIcon()}
-            <span className={`status-text ${getStatusColor()}`}>
-              {getStatusText()}
-            </span>
-          </div>
-        </div>
-
-        <div className="progress-content">
-          <div className="percentage-row">
-            <span className="progress-label">Progress</span>
-            <span className="progress-percentage">
-              {(progress?.progress_percentage ?? 0).toFixed(1)}%
-            </span>
-          </div>
-          <div className="progress-bar-container">
-            <div
-              className={`progress-bar-fill ${getStatusColor()}`}
-              style={{ width: `${progress?.progress_percentage ?? 0}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="document-count">
-          <span className="count-label">Documents Processed</span>
-          <span className="count-value">
-            {progress.current_count}{" "}
-            <span className="count-total">/ {progress.required_count}</span>
-          </span>
-        </div>
-
-        {isInProgress && progress.eta_formatted && (
-          <div className="eta-section">
-            <span className="eta-label">Estimated Time Remaining</span>
-            <span className="eta-value">{progress.eta_formatted}</span>
-          </div>
-        )}
-
-        <div className="progress-message">
-          <p>{progress.message}</p>
-        </div>
-
-        {isCompleted && (
-          <div className="completion-message">
-            <p>
-              ✓ All {progress.required_count} documents have been successfully
-              ingested!
-            </p>
-          </div>
-        )}
+  // In modal mode, only show graph progress
+  if (modalMode) {
+    return (
+      <div>
+        {renderProgressBox(graphProgress, "Graph Database Ingestion", "graph")}
       </div>
+    );
+  }
+
+  // Check if text and vector are complete
+  const databaseCompleted = databaseProgress && databaseProgress.status === "completed";
+  const azureCompleted = azureProgress && azureProgress.status === "completed";
+
+  // If text+vector are complete, don't show graph progress in main chat (only in modal)
+  const showGraphInMain = !(databaseCompleted && azureCompleted);
+
+  // Check if all processes are completed or not started - hide component
+  const hasActiveProgress =
+    (databaseProgress && databaseProgress.status === "in_progress") ||
+    (azureProgress && azureProgress.status === "in_progress") ||
+    (graphProgress && graphProgress.status === "in_progress");
+
+  if (!hasActiveProgress) {
+    return null;
+  }
+
+  // Render progress bars for active processes
+  return (
+    <div>
+      {renderProgressBox(databaseProgress, "Text Database Ingestion", "database")}
+      {renderProgressBox(azureProgress, "Vector Database Ingestion", "azure")}
+      {showGraphInMain && renderProgressBox(graphProgress, "Graph Database Ingestion", "graph")}
     </div>
   );
 }
+
