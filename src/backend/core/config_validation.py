@@ -49,7 +49,13 @@ class DataIngestion(BaseModel):
     NPCI_COUNT: int
     EXPECTED_NODES: int
     EXPECTED_RELATIONSHIPS: int
-
+    RBI_INDEX_COUNT: int
+    SEBI_INDEX_COUNT: int
+    IRDAI_INDEX_COUNT: int
+    NFRA_INDEX_COUNT: int
+    IBBI_INDEX_COUNT: int
+    FSDC_INDEX_COUNT: int
+    NPCI_INDEX_COUNT: int
 
 class Audit(BaseModel):
     excluded_usernames: List[str]
@@ -270,7 +276,11 @@ class Templates(BaseModel):
     INVITE_USER_MESSAGE: str
     EXPLANATION_PROMPT: str
 
-
+class DataIngestionETA(BaseModel):
+    TEXT_DATABASE: int
+    VECTOR_DATABASE: int
+    GRAPH_DATABASE: int
+    
 class ConfigValidator(BaseModel):
     """Main configuration validator"""
     
@@ -335,6 +345,7 @@ class ConfigValidator(BaseModel):
     NEO4J_GRAPH: Neo4jGraph
     CONTACTUS: ContactUs
     TEMPLATES: Templates
+    DATA_INGESTION_ETA: DataIngestionETA
 
     @field_validator('TOKEN_USAGE_METRIC')
     @classmethod

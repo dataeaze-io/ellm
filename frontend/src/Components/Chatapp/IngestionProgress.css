@@ -8,7 +8,25 @@
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   padding: 16px;
+  padding-bottom: 36px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-box:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+  border-color: #3b82f6;
+}
+
+.progress-box.collapsed {
+  padding-bottom: 36px;
+}
+
+.progress-box.expanded {
+  padding-bottom: 40px;
 }
 
 .progress-box.error-box {
@@ -234,3 +252,101 @@
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+/* Expandable Card Styles */
+.progress-box.collapsed .expandable-content {
+  max-height: 0;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+
+.progress-box.expanded .expandable-content {
+  max-height: 500px;
+  opacity: 1;
+  overflow: visible;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+
+.collapse-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.2s ease;
+}
+
+.progress-box:hover .collapse-indicator {
+  color: #3b82f6;
+}
+
+.collapse-indicator svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s ease;
+}
+
+.progress-box.expanded .collapse-indicator svg {
+  transform: rotate(180deg);
+}
+
+.compact-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.compact-title-section {
+  flex: 1;
+}
+
+.compact-progress-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  margin-bottom: 8px;
+}
+
+.compact-percentage {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  min-width: 50px;
+  text-align: right;
+}
+
+.compact-progress-bar {
+  flex: 1;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 100px;
+}
+
+.compact-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background-color: #9ca3af;
+  transition: width 0.5s ease-out;
+}
+
+.compact-progress-fill.in_progress {
+  background-color: #3b82f6;
+}
+
+.compact-progress-fill.completed {
+  background-color: #22c55e;
+}
+
+/* Floating Mode Styles - REMOVED (now using modal instead) */
