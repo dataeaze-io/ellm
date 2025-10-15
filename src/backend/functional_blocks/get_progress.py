@@ -306,8 +306,10 @@ class GetIngestionProgress:
             node_progress = round((node_count / expected_nodes) * 100, 2) if expected_nodes > 0 else 0
             rel_progress = round((rel_count / expected_rels) * 100, 2) if expected_rels > 0 else 0
 
-            # Combined progress
-            overall_progress_percentage = round((node_progress + rel_progress) / 2, 2)
+            # Combined progress based on total counts (nodes + relationships)
+            total_expected = expected_nodes + expected_rels
+            total_current = node_count + rel_count
+            overall_progress_percentage = round((total_current / total_expected) * 100, 2) if total_expected > 0 else 0
 
             # Determine status
             if node_count >= expected_nodes and rel_count >= expected_rels:
