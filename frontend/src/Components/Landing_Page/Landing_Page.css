@@ -25,11 +25,16 @@
   position: relative;
   font-size: 50px;
 }
+.pricing-card-image {
+  width: 70%;
+  object-fit: contain;
+  padding: 10px;
+}
 .cardView {
   display: flex;
   flex-direction: row;
 }
-.content{
+.content-card{
   color: #102841;
     font-family: Roboto;
     font-size: 18px;
@@ -80,6 +85,60 @@
 .lightText {
   color: #4fc2c9;
 }
+.singleCardContainer {
+  margin: 40px auto;
+  max-width: 1200px;
+}
+
+.cardWrapper {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.feature-card {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-card h1 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+  color: #222;
+  text-align: center;
+}
+
+.cardText {
+  list-style-type: disc;
+  padding-left: 20px;
+  color: #333;
+  font-size: 0.95rem;
+  flex: 1;
+}
+
+.cardText li {
+  margin-bottom: 8px;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  color: #0078d4;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.toggle-btn:hover {
+  text-decoration: underline;
+}
+
 .cardDarktext {
   text-align: left;
   letter-spacing: 1px;
@@ -166,6 +225,7 @@
   background-color: white;
   z-index: 1;
   font-family: Zoho Puvi;
+  width: 100%;
 }
 .cardWrapperr {
   /* box-shadow: 0px 10px 40px ; */
@@ -270,7 +330,6 @@
   transition: box-shadow 0.3s;
   background: #ffffff;
   margin: 3px;
-  height: 24px;
   width: 388px;
   text-align: left;
   font-size: 17px;
@@ -362,9 +421,12 @@
 .pricing-card h2 {
   font-size: 24px;
   font-weight: bold;
-  margin: 10px 0;
+  /* margin: 10px 0; */
 }
-
+h4.price-model {
+  margin-top: -13px;
+  color: dimgrey;
+}
 .pricing-card p {
   font-size: 16px;
   margin: 10px 0;
@@ -373,7 +435,7 @@
 .header-line {
   border: 1px solid #cbedef;
   width: 95%;
-  margin: 20px auto;
+  margin-top: -13px;
 }
 
 .hrLine-below {
