@@ -66,6 +66,7 @@ from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
 from src.backend.non_functional_block.doc_comparator.process_document import MockFileStorage
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.functional_blocks.get_progress import GetIngestionProgress
 
 logger = logger.bind(phase="application")
 
@@ -140,6 +141,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 generator=self.generator,
                 text_db=self.text_db,
                 graph_db=self.graph_db,
+                session = self.session
             )
             
             self.agent_worflow = workflow_handler(
@@ -217,6 +219,7 @@ class DZCompliEazeChatBot(DzChatBot):
             generator=self.generator,
             text_db=self.text_db,
             graph_db=self.graph_db,
+            session = self.session
         )
         self.billing_spike = get_billing_decorator(config=self.cfg)
         self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
@@ -338,7 +341,7 @@ class DZCompliEazeChatBot(DzChatBot):
         )
         self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
         self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
-
+        self.ingestion_progress = GetIngestionProgress(cfg=self.cfg,text_db=self.text_db,app=self.app,graph_db=self.graph_db)
         
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
@@ -1071,7 +1074,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
             self.rag = DZRAGHandler(
-                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,session = self.session
             )
 
             self.agent_worflow = workflow_handler(
