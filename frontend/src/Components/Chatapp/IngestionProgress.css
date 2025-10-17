@@ -1,0 +1,352 @@
+.ingestion-progress-container {
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.progress-box {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  padding-bottom: 36px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-box:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+  border-color: #3b82f6;
+}
+
+.progress-box.collapsed {
+  padding-bottom: 36px;
+}
+
+.progress-box.expanded {
+  padding-bottom: 40px;
+}
+
+.progress-box.error-box {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.error-text {
+  color: #dc2626;
+  font-size: 14px;
+  margin: 0;
+}
+
+.loading-text {
+  color: #6b7280;
+  font-size: 14px;
+  text-align: center;
+  margin: 0;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.header-left {
+  flex: 1;
+}
+
+.progress-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.progress-regulator {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background-color: #f3f4f6;
+  white-space: nowrap;
+}
+
+.ingestion-progress-container.in_progress .status-badge {
+  background-color: #dbeafe;
+}
+
+.ingestion-progress-container.completed .status-badge {
+  background-color: #dcfce7;
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.status-text.in_progress {
+  color: #1e40af;
+}
+
+.status-text.completed {
+  color: #15803d;
+}
+
+.progress-content {
+  margin-bottom: 16px;
+}
+
+.percentage-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.progress-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.progress-percentage {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.progress-bar-container {
+  width: 100%;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background-color: #9ca3af;
+  transition: width 0.5s ease-out;
+}
+
+.progress-bar-fill.in_progress {
+  background-color: #3b82f6;
+}
+
+.progress-bar-fill.completed {
+  background-color: #22c55e;
+}
+
+.document-count {
+  background-color: #f9fafb;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.count-label {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.count-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.count-total {
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+.eta-section {
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.eta-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #92400e;
+}
+
+.eta-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #92400e;
+  font-family: 'Courier New', monospace;
+}
+
+.progress-message {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.progress-message p {
+  margin: 0;
+  font-size: 13px;
+  color: #1e40af;
+}
+
+.completion-message {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.completion-message p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #166534;
+}
+
+.flex {
+  display: flex;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.gap-3 {
+  gap: 12px;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Expandable Card Styles */
+.progress-box.collapsed .expandable-content {
+  max-height: 0;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+
+.progress-box.expanded .expandable-content {
+  max-height: 500px;
+  opacity: 1;
+  overflow: visible;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+
+.collapse-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.2s ease;
+}
+
+.progress-box:hover .collapse-indicator {
+  color: #3b82f6;
+}
+
+.collapse-indicator svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s ease;
+}
+
+.progress-box.expanded .collapse-indicator svg {
+  transform: rotate(180deg);
+}
+
+.compact-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.compact-title-section {
+  flex: 1;
+}
+
+.compact-progress-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  margin-bottom: 8px;
+}
+
+.compact-percentage {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+  min-width: 50px;
+  text-align: right;
+}
+
+.compact-progress-bar {
+  flex: 1;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 100px;
+}
+
+.compact-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background-color: #9ca3af;
+  transition: width 0.5s ease-out;
+}
+
+.compact-progress-fill.in_progress {
+  background-color: #3b82f6;
+}
+
+.compact-progress-fill.completed {
+  background-color: #22c55e;
+}
+
+/* Floating Mode Styles - REMOVED (now using modal instead) */

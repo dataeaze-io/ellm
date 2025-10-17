@@ -2,6 +2,8 @@
 import time
 from datetime import datetime
 from typing import Mapping
+from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
 
 from dynaconf import Dynaconf
 from langchain.retrievers.document_compressors import LLMChainFilter
@@ -21,7 +23,7 @@ class DZRAGHandler:
     """
 
     def __init__(self: "DZRAGHandler", cfg: Dynaconf, vector_db: object, \
-                 generator: object, text_db: object, graph_db: object) -> None:
+                 generator: object, text_db: object, graph_db: object,session) -> None:
         """Initialize the RAG handler.
 
         Args:
@@ -36,6 +38,7 @@ class DZRAGHandler:
         self.generator = generator
         self.text_db = text_db
         self.graph_db = graph_db
+        self.session = session
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         self.document_compressor = LLMChainFilter.from_llm(self.generator)
 
@@ -73,20 +76,20 @@ class DZRAGHandler:
             question = kwargs["question"]
             tool_selected = kwargs["tool_selected"]
             retrieve_no_chunks = kwargs["RETRIEVE_NO_CHUNKS"]
+            threshold = self.cfg["VECTOR"]["THRESHOLD"]
             docs = (self.vector_db.query_similarity_search_with_score
-                    (query=question, k=retrieve_no_chunks))
+                    (query=question, k=retrieve_no_chunks,threshold=threshold))
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
             # texts = [i["page_content"] for i in ret_response]
             if tool_selected == "broad":
-                ret_response = self.adv_texts.get_parent_documents(ret_response)
+                ret_response = self.adv_texts.get_parent_documents(ret_response,self.cfg)
                 chunk_ids = [i["metadata"]["id"] for i in ret_response]
             texts = self.adv_texts.get_page_context(ret_response)
             filtered_texts = [doc for doc in texts if "num_tokens" in doc.metadata and doc.metadata["num_tokens"] is not None]
             sorted_texts = sorted(filtered_texts, key=lambda doc: doc.metadata["num_tokens"])
 
             total_tokens = sum([i.metadata["num_tokens"] for i in sorted_texts])
-            print("Total tokens:", total_tokens, flush=True)
             enable_compression = self.cfg.get("COMPRESSION", {}).get("ENABLE", False)
             token_threshold = self.cfg.get("COMPRESSION", {}).get("TOKEN_THRESHOLD", 15000)
             
@@ -116,16 +119,44 @@ class DZRAGHandler:
                 for i in final_context
             ]
             context = "\n".join(context_list)
+            if not context.strip():
+                logger.warning("[RAG] Empty context detected — possible text_db ingestion issue.")
+                regulators = get_regulators(self.session, self.cfg)
+
+                # Ensure regulators is a list
+                if isinstance(regulators, str):
+                    regulators = [regulators]
+
+                public_regulators = self.cfg.get("PUBLIC_REGULATORS", [])
+                print("Public regulators from config:", public_regulators, flush=True)
+
+                failure_kwargs = {
+                    "cfg": self.cfg,
+                    "session": self.session,
+                    "text_db": self.text_db
+                }
+
+                # Correct membership check
+                if any(r.lower() in [p.lower() for p in public_regulators] for r in regulators):
+                    response = handle_textdb_failure(failure_kwargs)
+                    # Always return as tuple so unpacking doesn't fail
+                    return [], response
+                                            
+            latest_date = max(
+                (i.metadata.get("date") for i in final_context if i.metadata.get("date")),
+                default="N/A"
+            )
+            current_datetime_iso = datetime.now().isoformat()
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
-                          (context=context, question=question))
+                          (context=context, question=question, date=latest_date, current_date=current_datetime_iso))
             system_prompt = self.cfg["TEMPLATES"]["SYSTEM_PROMPT_RAG"]
             final_prompt = [
                             (
                                 "system",
                                 system_prompt,
                             ),
-                            ("human", user_input),
+                            ("user", user_input),
                         ]
             start = time.time()
             response = self.generator.generate_response(final_prompt,feature = "QUESTION_ANSWERING")

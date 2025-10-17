@@ -83,6 +83,8 @@ dependencies = [
     "python-daemon>=2.3.2",
     "python-magic>=0.4.27",
     "psutil>=7.0.0",
+    "tomli>=2.2.1",
+    "webdriver-manager>=4.0.2"
 ]
 
 [project.optional-dependencies]

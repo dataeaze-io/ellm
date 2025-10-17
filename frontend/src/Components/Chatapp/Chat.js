@@ -74,7 +74,7 @@ import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload}
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 import Typo from "typo-js";
-
+import IngestionProgress from "./IngestionProgress";
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -90,7 +90,10 @@ const ChatUI = () => {
   // if (typeof cir_number === 'undefined') {
   //   var circularNumber = '';
   // }
-
+  const [ingestionInProgress, setIngestionInProgress] = useState(false);
+  const [graphIngestionInProgress, setGraphIngestionInProgress] = useState(false);
+  const [cachedGraphProgress, setCachedGraphProgress] = useState(null);
+  const [showGraphProgressModal, setShowGraphProgressModal] = useState(false);
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
@@ -474,6 +477,83 @@ const selectedCircularRef = useRef(null);
   }, []);
   
 
+  // Add useEffect to listen for ingestion status changes
+useEffect(() => {
+  let interval;
+
+  const checkIngestionStatus = async () => {
+    try {
+      // Fetch both APIs in parallel
+      const [ingestionResponse, graphResponse] = await Promise.all([
+        fetch(config.INGESTION_PROGRESS),
+        fetch(config.GRAPH_INGESTION_PROGRESS)
+      ]);
+
+      const data = await ingestionResponse.json();
+
+      // Check if either database_ingestion or azure_search_migration is in progress
+      const databaseInProgress = data.database_ingestion?.status === 'in_progress';
+      const azureInProgress = data.azure_search_migration?.status === 'in_progress';
+
+      if (databaseInProgress || azureInProgress) {
+        setIngestionInProgress(true);
+      } else {
+        // Both completed or not started
+        const databaseCompleted = data.database_ingestion?.status === 'completed';
+        const azureCompleted = data.azure_search_migration?.status === 'completed';
+
+        setIngestionInProgress(false);
+
+        // Stop polling when both are complete
+        if (databaseCompleted && azureCompleted && interval) {
+          clearInterval(interval);
+        }
+      }
+
+      // Check graph ingestion status separately
+      if (graphResponse.ok) {
+        const graphData = await graphResponse.json();
+        const graphInProgress = graphData.status === 'in_progress' || graphData.status === 'not_started';
+        const graphCompleted = graphData.status === 'completed';
+
+        setGraphIngestionInProgress(graphInProgress);
+
+        // Cache graph progress data for modal display
+        setCachedGraphProgress(graphData);
+
+        // Stop polling graph when complete
+        if (graphCompleted && interval) {
+          clearInterval(interval);
+        }
+      } else {
+        setGraphIngestionInProgress(false);
+        setCachedGraphProgress(null);
+      }
+    } catch (err) {
+      console.error('Error checking ingestion status:', err);
+      setIngestionInProgress(false);
+      setGraphIngestionInProgress(false);
+    }
+  };
+
+  checkIngestionStatus();
+  interval = setInterval(checkIngestionStatus, 60000);
+
+  return () => {
+    if (interval) {
+      clearInterval(interval);
+    }
+  };
+}, []);
+
+  // Update chatPlaceholder when ingestionInProgress or graphIngestionInProgress changes
+  useEffect(() => {
+    // Only update if chatPlaceholder is currently showing the buttons (not empty)
+    if (chatPlaceholder && typeof chatPlaceholder === 'object') {
+      setChatPlaceholder(placeholderText());
+    }
+  }, [ingestionInProgress, graphIngestionInProgress]);
+
   useEffect(() => {
     if (!config.SAAS_DEPLOYMENT) return;
   
@@ -597,7 +677,11 @@ const selectedCircularRef = useRef(null);
     setChatPlaceholder("");
   };
   const getButtonClass = (type) => {
-    return `box ${config.SAAS_DEPLOYMENT && type !== "checklist" ? "disabled-box" : ""}`;
+    const isSaasDisabled = config.SAAS_DEPLOYMENT && type !== "checklist";
+    // Changes and References need both ingestion and graph ingestion to be complete
+    const needsGraphComplete = type === "changes" || type === "references";
+    const isDisabled = isSaasDisabled || ingestionInProgress || (needsGraphComplete && graphIngestionInProgress);
+    return `box ${isDisabled ? "disabled-box" : ""}`;
   };
 
 
@@ -621,14 +705,14 @@ const selectedCircularRef = useRef(null);
     return (
       <div className="containerr">
         <div className="row1">
-
-          <button
-            className={getButtonClass("question")}
-            onClick={() =>
-              handleSendMessage("/question How often should IRRBB guidelines be reviewed?")
-            }
-          >
-            <img src="/question-icon.png" alt="Question Icon" className="icon" />
+          <button className={getButtonClass("question")}
+          disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "question" !== "checklist")}
+          onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
+            <img
+              src="/question-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
             <h4>Question</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -655,84 +739,123 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-  
-          <button
-            className={getButtonClass("references")}
-            onClick={() =>
-              handleSendMessage(`/references ${selectedExample}`)
-            }
+          <Tooltip
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
+            arrow
+            placement="top"
           >
-            <img src="/references-icon.png" alt="References Icon" className="icon" />
-            <h4>References</h4>
-            <img src="/info.png" alt="Info Icon" className="info-icon" />
-            <span className="header-tooltip">
-              <ul>
-                <li>
-                  <strong>Description:</strong> Get an interactive graph showing
-                  the references made by a particular circular
-                </li>
-                <li>
-                  <strong>Syntax:</strong>{" "}
-                  <span className="clickable-link">/references</span>
-                  <span style={{ marginLeft: "3px", color: "inherit" }}>
-                    &lt;circular_number&gt;
-                  </span>
-                </li>
-                <li>
-                  <strong>Example:</strong>
-                  <span className="clickable-link">
-                    /references {selectedExample}
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> What are the
-                  circulars referred by circular {selectedExample}
-                </li>
-              </ul>
+            <span>
+              <button className={getButtonClass("references")}
+              disabled={ingestionInProgress || graphIngestionInProgress || (config.SAAS_DEPLOYMENT && "references" !== "checklist")}
+              onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
+
+                <img
+                  src="/references-icon.png"
+                  alt="Question Icon"
+                  className="icon"
+                />
+                <h4>References</h4>
+                <img src="/info.png" alt="Info Icon" className="info-icon" />
+                <span className="header-tooltip">
+                  <ul>
+                    <li>
+                      <strong>Description:</strong> Get an interactive graph showing
+                      the references made by a particular circular
+                    </li>
+                    <li>
+                      {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
+                      <strong>Syntax:</strong>{" "}
+                      <span
+                        className="clickable-link"
+                        // onClick={() => setInputText("/references")}
+                        // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                      >
+                        /references
+                      </span>
+                      <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
+                      </li>
+                    <li>
+                      <strong>Example:</strong>
+                      <span
+                        className="clickable-link"
+                        // onClick={() =>
+                        //   handleSendMessage(
+                        //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                        //   )
+                        // }
+                      >
+                        /references DoR.RET.REC.59/12.01.001/2023-24
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Natural Language example:</strong> What are the
+                      circulars referred by circular
+                      DoR.RET.REC.59/12.01.001/2023-24
+                    </li>
+                  </ul>
+                </span>
+              </button>
             </span>
-          </button>
-  
-          <button
-            className={getButtonClass("changes")}
-            onClick={() =>
-              handleSendMessage(`/changes ${selectedExample}`)
-            }
+          </Tooltip>
+          <Tooltip
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
+            arrow
+            placement="top"
           >
-            <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
-            <h4>Changes</h4>
-            <img src="/info.png" alt="Info Icon" className="info-icon" />
-            <span className="header-tooltip">
-              <ul>
-                <li>
-                  <strong>Description:</strong> Get an interactive graph showing
-                  the changes made by a particular circular
-                </li>
-                <li>
-                  <strong>Syntax:</strong>{" "}
-                  <span className="clickable-link">/changes</span>&nbsp;
-                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
-                </li>
-                <li>
-                  <strong>Example:</strong>
-                  <span className="clickable-link">
-                    /changes {selectedExample}
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> What are the changes
-                  made by circular {selectedExample}
-                </li>
-              </ul>
+            <span>
+              <button className={getButtonClass("changes")}
+              disabled={ingestionInProgress || graphIngestionInProgress || (config.SAAS_DEPLOYMENT && "changes" !== "checklist")}
+              onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
+
+                <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+                <h4>Changes</h4>
+                <img src="/info.png" alt="Info Icon" className="info-icon" />
+                <span className="header-tooltip">
+                  <ul>
+                    <li>
+                      <strong>Description:</strong> Get an interactive graph showing
+                      the changes made by a particular circular
+                    </li>
+                    <li>
+                      {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
+                      <strong>Syntax:</strong>{" "}
+                      <span
+                        className="clickable-link"
+                        // onClick={() => setInputText("/changes")}
+                        // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                      >
+                        /changes
+                      </span>
+                      &nbsp;
+                      <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                    </li>
+                    <li>
+                      <strong>Example:</strong>
+                      <span
+                        className="clickable-link"
+                        // onClick={() =>
+                        //   handleSendMessage(
+                        //     "/changes A.P. (DIR Series) Circular No. 13"
+                        //   )
+                        // }
+                      >
+                        /changes A.P. (DIR Series) Circular No. 13
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Natural Language example:</strong> What are the
+                      changes made by circular A.P. (DIR Series) Circular No. 13
+                    </li>
+                  </ul>
+                </span>
+              </button>
             </span>
-          </button>
-  
-          <button
-            className={getButtonClass("checklist")}
-            onClick={() =>
-              handleSendMessage(`/checklist ${selectedExample}`)
-            }
-          >
-            <img src="/action-icon.png" alt="Checklist Icon" className="icon" />
+          </Tooltip>
+          <button className={getButtonClass("checklist")}
+          disabled={ingestionInProgress}
+          onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
+
+            <img src="/action-icon.png" alt="Question Icon" className="icon" />
             <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -759,14 +882,16 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-  
-          <button
-            className={getButtonClass("circular")}
-            onClick={() =>
-              handleSendMessage(`/summary ${selectedExample}`)
-            }
-          >
-            <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
+        
+          <button className={getButtonClass("circular")}
+            disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "circular" !== "checklist")}
+            onClick={() => setInputText("/summary")}>
+
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
             <h4>Summary</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -825,118 +950,134 @@ const selectedCircularRef = useRef(null);
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box"
-          disabled={selectedRows.length !== 1}
+          <Tooltip
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
+            arrow
+            placement="top"
+          >
+            <span>
+              <button className={`box ${(ingestionInProgress || graphIngestionInProgress) ? 'disabled-box' : ''}`}
+              disabled={ingestionInProgress || graphIngestionInProgress || selectedRows.length !== 1}
+              onClick={() => {
+                setIsPromptMode(true);
+                setSelectedDocuments([]);
+                setSelectedRows([]);
+                handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
+              }}>
+
+                <img
+                  src="/references-icon.png"
+                  alt="Question Icon"
+                  className="icon"
+                />
+                <h4>References</h4>
+                <img src="/info.png" alt="Info Icon" className="info-icon" />
+                <span className="header-tooltip">
+                  <ul>
+                    <li>
+                      <strong>Description:</strong> Get an interactive graph showing
+                      the references made by a particular circular
+                    </li>
+                    <li>
+                      {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
+                      <strong>Syntax:</strong>{" "}
+                      <span
+                        className="clickable-link"
+                        // onClick={() => setInputText("/references")}
+                        // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                      >
+                        /references
+                      </span>
+                      <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
+                      </li>
+                    <li>
+                      <strong>Example:</strong>
+                      <span
+                        className="clickable-link"
+                        // onClick={() =>
+                        //   handleSendMessage(
+                        //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                        //   )
+                        // }
+                      >
+                        /references DoR.RET.REC.59/12.01.001/2023-24
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Natural Language example:</strong> What are the
+                      circulars referred by circular
+                      DoR.RET.REC.59/12.01.001/2023-24
+                    </li>
+                  </ul>
+                </span>
+              </button>
+            </span>
+          </Tooltip>
+          <Tooltip
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
+            arrow
+            placement="top"
+          >
+            <span>
+              <button className={`box ${(ingestionInProgress || graphIngestionInProgress) ? 'disabled-box' : ''}`}
+               disabled={ingestionInProgress || graphIngestionInProgress || selectedRows.length !== 1}
+               onClick={() => {
+                 setIsPromptMode(true);
+                 setSelectedDocuments([]);
+                 setSelectedRows([]);
+                 handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
+               }}>
+
+                <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+                <h4>Changes</h4>
+                <img src="/info.png" alt="Info Icon" className="info-icon" />
+                <span className="header-tooltip">
+                  <ul>
+                    <li>
+                      <strong>Description:</strong> Get an interactive graph showing
+                      the changes made by a particular circular
+                    </li>
+                    <li>
+                      {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
+                      <strong>Syntax:</strong>{" "}
+                      <span
+                        className="clickable-link"
+                        // onClick={() => setInputText("/changes")}
+                        // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                      >
+                        /changes
+                      </span>
+                      &nbsp;
+                      <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                    </li>
+                    <li>
+                      <strong>Example:</strong>
+                      <span
+                        className="clickable-link"
+                        // onClick={() =>
+                        //   handleSendMessage(
+                        //     "/changes A.P. (DIR Series) Circular No. 13"
+                        //   )
+                        // }
+                      >
+                        /changes A.P. (DIR Series) Circular No. 13
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Natural Language example:</strong> What are the
+                      changes made by circular A.P. (DIR Series) Circular No. 13
+                    </li>
+                  </ul>
+                </span>
+              </button>
+            </span>
+          </Tooltip>
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+          disabled={ingestionInProgress || selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            setSelectedDocuments([]);    
-            setSelectedRows([]);      
-            handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
-          }}>
-
-            <img
-              src="/references-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
-            <h4>References</h4>
-            <img src="/info.png" alt="Info Icon" className="info-icon" />
-            <span className="header-tooltip">
-              <ul>
-                <li>
-                  <strong>Description:</strong> Get an interactive graph showing
-                  the references made by a particular circular
-                </li>
-                <li>
-                  {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
-                  <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/references")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /references
-                  </span>
-                  <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
-                  </li>
-                <li>
-                  <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
-                    //   )
-                    // }
-                  >
-                    /references DoR.RET.REC.59/12.01.001/2023-24
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> What are the
-                  circulars referred by circular
-                  DoR.RET.REC.59/12.01.001/2023-24
-                </li>
-              </ul>
-            </span>
-          </button>
-          <button className="box"
-           disabled={selectedRows.length !== 1}
-           onClick={() => {
-             setIsPromptMode(true);
-             setSelectedDocuments([]);   
-             setSelectedRows([]);       
-             handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
-           }}>
-
-            <img src="/changes-icon.png" alt="Question Icon" className="icon" />
-            <h4>Changes</h4>
-            <img src="/info.png" alt="Info Icon" className="info-icon" />
-            <span className="header-tooltip">
-              <ul>
-                <li>
-                  <strong>Description:</strong> Get an interactive graph showing
-                  the changes made by a particular circular
-                </li>
-                <li>
-                  {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
-                  <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/changes")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /changes
-                  </span>
-                  &nbsp;
-                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
-                </li>
-                <li>
-                  <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/changes A.P. (DIR Series) Circular No. 13"
-                    //   )
-                    // }
-                  >
-                    /changes A.P. (DIR Series) Circular No. 13
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> What are the
-                  changes made by circular A.P. (DIR Series) Circular No. 13
-                </li>
-              </ul>
-            </span>
-          </button>
-          <button className="box"
-          disabled={selectedRows.length !== 1}
-          onClick={() => {
-            setIsPromptMode(true);
-            setSelectedDocuments([]); 
-            setSelectedRows([]);      
+            setSelectedDocuments([]);
+            setSelectedRows([]);
             handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -983,13 +1124,13 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-         
-          <button className="box"
-          disabled={selectedRows.length !== 1}
+
+          <button className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+          disabled={ingestionInProgress || selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            setSelectedDocuments([]); 
-            setSelectedRows([]);     
+            setSelectedDocuments([]);
+            setSelectedRows([]);
             handleSendMessage(`/summary ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -1042,14 +1183,14 @@ const selectedCircularRef = useRef(null);
             </span>
           </button>
           <button
-            className="box"
-            disabled={selectedRows.length !== 2}
+            className={`box ${ingestionInProgress ? 'disabled-box' : ''}`}
+            disabled={ingestionInProgress || selectedRows.length !== 2}
             onClick={() => {
               setIsPromptMode(true);
-              setSelectedDocuments([]);   
-              setSelectedRows([]);     
+              setSelectedDocuments([]);
+              setSelectedRows([]);
               setUserMessage("/comparedoc")
-              const [file1, file2] = selectedRows.map(r => r.id); 
+              const [file1, file2] = selectedRows.map(r => r.id);
                 handleCompareDocuments1(file1, file2);
             }}
           >
@@ -6128,6 +6269,20 @@ const handleChatHistoryClick = async (index) => {
       <div className={`header-content ${showMore ? 'expanded' : 'collapsed'}`}>
 
                   <div className="header-text">{renderMetadataRows()}</div>
+
+                  {/* Graph Ingestion Progress Message */}
+                  {!ingestionInProgress && graphIngestionInProgress && (
+                    <span
+                      className="graph-ingestion-message"
+                      onClick={() => setShowGraphProgressModal(true)}
+                      title="Click to view progress details"
+                    >
+                      {cachedGraphProgress?.status === 'not_started'
+                        ? 'Graph Database Ingestion not started yet'
+                        : 'Graph Database Ingestion is in progress'}
+                    </span>
+                  )}
+
                   {models && (
                     <Tooltip
                     title={
@@ -6445,6 +6600,23 @@ const handleChatHistoryClick = async (index) => {
                     {chatPlaceholder} 
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
+                    {(ingestionInProgress || graphIngestionInProgress) && (
+                      ingestionInProgress ? (
+                        <div style={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          transform: 'translate(-50%, -50%)',
+                          width: '90%',
+                          maxWidth: '600px',
+                          zIndex: 10
+                        }}>
+                          <IngestionProgress />
+                        </div>
+                      ) : (
+                        <IngestionProgress />
+                      )
+                    )}
 
                     {messages.map((message, index) => (
                       <div
@@ -6830,9 +7002,14 @@ const handleChatHistoryClick = async (index) => {
                       <FontAwesomeIcon
                         icon={faMicrophone}
                         className={`mic-icon ${isListening ? "listening" : ""}`}
-                        onClick={handleMicClick}
-                        title="Speak"
-                        style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
+                        onClick={ingestionInProgress ? null : handleMicClick}
+                        title={ingestionInProgress ? "Data ingestion in progress" : "Speak"}
+                        style={{
+                          marginRight: "10px",
+                          cursor: ingestionInProgress ? "not-allowed" : "pointer",
+                          color: isListening ? "red" : "#333",
+                          opacity: ingestionInProgress ? 0.5 : 1
+                        }}
                       />
                     <div className="input-content">
                     <div className="input-wrapper">
@@ -6853,9 +7030,9 @@ const handleChatHistoryClick = async (index) => {
                         value={inputText}
                         onChange={handleInputChange}
                         onKeyDown={handleInputKeyDown}
-                        placeholder="Enter your query"
+                        placeholder={ingestionInProgress ? "Data ingestion in progress..." : "Enter your query"}
                         className="input-box"
-                        disabled={isLoading}
+                        disabled={isLoading || ingestionInProgress}
                         spellCheck={true} 
                       />  
                       {config.SAAS_DEPLOYMENT && (
@@ -7041,6 +7218,11 @@ const handleChatHistoryClick = async (index) => {
                         id="autoclick"
                         onClick={() => handleSendMessage()}
                         className="send-button"
+                        disabled={isLoading || ingestionInProgress}
+                        style={{
+                          opacity: (isLoading || ingestionInProgress) ? 0.5 : 1,
+                          cursor: (isLoading || ingestionInProgress) ? 'not-allowed' : 'pointer'
+                        }}
                       >
                         <div className="send-button-image">
                           <img
@@ -7405,6 +7587,31 @@ const handleChatHistoryClick = async (index) => {
         {/* {showIngestionPopup && (
           <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
       )} */}
+
+      {/* Graph Progress Modal */}
+      {showGraphProgressModal && (
+        <div
+          className="graph-progress-modal-overlay"
+          onClick={() => setShowGraphProgressModal(false)}
+        >
+          <div
+            className="graph-progress-modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <IconButton
+              className="graph-progress-modal-close"
+              onClick={() => setShowGraphProgressModal(false)}
+            >
+              <CloseIcon />
+            </IconButton>
+            <h2 className="graph-progress-modal-title">
+              Graph Database Ingestion Progress
+            </h2>
+            <IngestionProgress modalMode={true} cachedGraphProgressData={cachedGraphProgress} />
+          </div>
+        </div>
+      )}
+
       <ToastContainer
         position="top-center"
         autoClose={5000}

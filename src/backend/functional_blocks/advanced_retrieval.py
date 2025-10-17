@@ -70,7 +70,7 @@ class DZAdvancedRetrieval:
 
         return texts
 
-    def get_parent_documents(self, ret_response):
+    def get_parent_documents(self, ret_response,cfg):
         try:
             ids = [i["metadata"].get("id") for i in ret_response if i.get("metadata") and i["metadata"].get("id")]
             if not ids:
@@ -87,8 +87,9 @@ class DZAdvancedRetrieval:
                 try:
                     sql_query = f"""select d.meta from docmeta d where d.id = '{doc_id}'"""
                     met = self.text_db.execute_query(sql_query)
-                    if met and met[0]["meta"].get("regulator_document_type") in ["master_circulars", "master_directions"]:
-                        latest_version = met[0]["meta"].get("latest_version", None)
+                    regulator_document_type = cfg["VECTOR"]["REGULATOR_DOCUMENT_TYPE"]
+                    if met and met[0]["meta"].get("regulator_document_type") in regulator_document_type:
+                        latest_version = met[0]["meta"].get("id", None)
                         if latest_version:
                             components = id.split("-")
                             if len(components) > 1:
@@ -115,9 +116,28 @@ class DZAdvancedRetrieval:
                                     except Exception:
                                         logger.warning(f"ID {new_id} does not exist in the database.")
                     else:
+                        # cypher_query = f"""
+                        # MATCH path = (n {{id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent)
+                        # WHERE NOT parent:MASTER
+                        # RETURN DISTINCT n.id AS doc_id, nodes(path) AS path_nodes, parent.id AS parent_id
+                        # """
                         cypher_query = f"""
-                        MATCH path = (n {{id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent)
-                        WHERE NOT parent:MASTER
+                        MATCH path = (n {id: '{doc_id}'})<-[:makes_changes_to|refers_to*]-(parent)
+                        WHERE NOT (
+                            parent:MASTERCIRCULAR OR
+                            parent:MASTER_CIRCULAR OR
+                            parent:MASTERDIRECTION OR
+                            parent:MASTER_DIRECTION OR
+                            parent:MASTERDIRECTIONS OR
+                            parent:MASTERGUIDELINES OR
+                            parent:MASTERPOLICY OR
+                            parent:MASTERCIRCULARORGUIDELINES OR
+                            parent:MASTERCIRCULARORPRODUCTFILINGGUIDELINES OR
+                            parent:MASTERNOTIFICATION OR
+                            parent:MASTER_POLICY OR
+                            parent:MASTERDIRECTIVE
+                            OR toLower(parent.regulator_document_type) CONTAINS 'master'
+                        )
                         RETURN DISTINCT n.id AS doc_id, nodes(path) AS path_nodes, parent.id AS parent_id
                         """
                         try:

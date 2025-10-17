@@ -4,7 +4,8 @@ import requests
 from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
-
+from selenium.webdriver.chrome.service import Service
+from webdriver_manager.chrome import ChromeDriverManager
 from dateutil import parser
 import xxhash
 
@@ -234,16 +235,15 @@ def get_driver(
         config,
         headless:bool = True
         ) -> webdriver.chrome.webdriver.WebDriver:
-    options = Options(
-
-    )
-    chrome_driver_path = config['CHROME_DRIVER_PATH']
+    options = Options()
+    
     options.add_argument("--headless")  # Ensure GUI is off
     # options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
-    # driver = webdriver.Safari(path, options = options)
-    service = Service(executable_path=chrome_driver_path)
+    
+    # Automatically download and use the correct ChromeDriver version
+    service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=options)
     return driver
 

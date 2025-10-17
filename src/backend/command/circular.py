@@ -127,7 +127,7 @@ class Circular(DZCommand):
             except Exception:
                 summary = None
             metadta_dic = {
-                    "name":circular_number,
+                    "name": subject if circular_number == "NA" else circular_number,
                     "date":date,
                     "subject":subject,
                     "summary":summary,
@@ -148,7 +148,9 @@ class Circular(DZCommand):
                 cfg = kwargs["cfg"]
                 regulators = get_regulators(session,cfg)
                 public_regulators = cfg.get("PUBLIC_REGULATORS", [])
-                if public_regulators and any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators):
+                # Split regulators string by "', '" to get list of regulator names
+                regulators_list = regulators.split("', '")
+                if public_regulators and any(r.lower() in [pr.lower() for pr in public_regulators] for r in regulators_list):
                     return handle_textdb_failure(kwargs)
             except Exception as fallback_error:
                 logger.error(f"[Circular] Error in fallback handling: {fallback_error}")

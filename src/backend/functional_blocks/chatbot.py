@@ -66,6 +66,7 @@ from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
 from src.backend.non_functional_block.doc_comparator.process_document import MockFileStorage
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.functional_blocks.get_progress import GetIngestionProgress
 
 logger = logger.bind(phase="application")
 
@@ -140,6 +141,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 generator=self.generator,
                 text_db=self.text_db,
                 graph_db=self.graph_db,
+                session = self.session
             )
             
             self.agent_worflow = workflow_handler(
@@ -217,6 +219,7 @@ class DZCompliEazeChatBot(DzChatBot):
             generator=self.generator,
             text_db=self.text_db,
             graph_db=self.graph_db,
+            session = self.session
         )
         self.billing_spike = get_billing_decorator(config=self.cfg)
         self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
@@ -338,7 +341,7 @@ class DZCompliEazeChatBot(DzChatBot):
         )
         self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
         self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
-
+        self.ingestion_progress = GetIngestionProgress(cfg=self.cfg,text_db=self.text_db,app=self.app,graph_db=self.graph_db)
         
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
@@ -597,13 +600,23 @@ class DZCompliEazeChatBot(DzChatBot):
             
         return user_input
     
-    def _check_valid_commands(self,user_input):
-        valid_commands = self.cfg["COMMANDS"]["VALID_COMMANDS"]
+    def _check_valid_commands(self, user_input):
         valid_commands = set(cmd.lower() for cmd in self.cfg["COMMANDS"]["VALID_COMMANDS"])
-
+        
+        # Mapping for display names in response
+        command_display_names = {
+            "action": "checklist",
+            "compliance": "browse",
+            "circular": "summary"
+        }
+        
         command = user_input[0].lower()
         if command not in valid_commands:
-            commands_list_str = ", ".join(f"/{cmd}" for cmd in valid_commands)
+            # Build commands list with renamed display names
+            commands_list_str = ", ".join(
+                f"/{command_display_names.get(cmd, cmd)}" 
+                for cmd in sorted(valid_commands)
+            )
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -939,14 +952,21 @@ class DZCompliEazeChatBot(DzChatBot):
             # Get latest circular with robust date validation using pg_input_is_valid
             latest_circular_query = """
                 SELECT 
-                    d.meta->>'table_circular_number' AS table_circular_number,
+                    COALESCE(
+                        NULLIF(d.meta->>'table_circular_number', 'NA'),
+                        NULLIF(d.meta->>'circular_number', 'NA'),
+                        d.meta->>'subject'
+                    ) AS circular_name,
                     d.meta->>'date' AS date
                 FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                AND regulator IN :regulators
+                WHERE regulator IN :regulators
                 AND d.meta->>'date' IS NOT NULL
                 AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
-                AND pg_input_is_valid(d.meta->>'date', 'date')
+                AND (
+                    (d.meta->>'table_circular_number' IS NOT NULL AND d.meta->>'table_circular_number' != 'NA')
+                    OR (d.meta->>'circular_number' IS NOT NULL AND d.meta->>'circular_number' != 'NA')
+                    OR d.meta->>'subject' IS NOT NULL
+                )
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
             """
@@ -991,7 +1011,8 @@ class DZCompliEazeChatBot(DzChatBot):
             
             # Add latest circular info to results
             if latest_circular:
-                result_dict["Latest Circular"] = latest_circular[0].get("table_circular_number", "")
+                circular_name = latest_circular[0].get("circular_name", "")
+                result_dict["Latest Circular"] = circular_name
                 result_dict["Latest Circular Date"] = latest_circular[0].get("date", "")
             else:
                 result_dict["Latest Circular"] = ""
@@ -1071,7 +1092,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
             self.rag = DZRAGHandler(
-                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,session = self.session
             )
 
             self.agent_worflow = workflow_handler(
