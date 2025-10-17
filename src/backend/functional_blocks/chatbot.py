@@ -939,14 +939,21 @@ class DZCompliEazeChatBot(DzChatBot):
             # Get latest circular with robust date validation using pg_input_is_valid
             latest_circular_query = """
                 SELECT 
-                    d.meta->>'table_circular_number' AS table_circular_number,
+                    COALESCE(
+                        NULLIF(d.meta->>'table_circular_number', 'NA'),
+                        NULLIF(d.meta->>'circular_number', 'NA'),
+                        d.meta->>'subject'
+                    ) AS circular_name,
                     d.meta->>'date' AS date
                 FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                AND regulator IN :regulators
+                WHERE regulator IN :regulators
                 AND d.meta->>'date' IS NOT NULL
                 AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
-                AND pg_input_is_valid(d.meta->>'date', 'date')
+                AND (
+                    (d.meta->>'table_circular_number' IS NOT NULL AND d.meta->>'table_circular_number' != 'NA')
+                    OR (d.meta->>'circular_number' IS NOT NULL AND d.meta->>'circular_number' != 'NA')
+                    OR d.meta->>'subject' IS NOT NULL
+                )
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
             """
@@ -991,7 +998,8 @@ class DZCompliEazeChatBot(DzChatBot):
             
             # Add latest circular info to results
             if latest_circular:
-                result_dict["Latest Circular"] = latest_circular[0].get("table_circular_number", "")
+                circular_name = latest_circular[0].get("circular_name", "")
+                result_dict["Latest Circular"] = circular_name
                 result_dict["Latest Circular Date"] = latest_circular[0].get("date", "")
             else:
                 result_dict["Latest Circular"] = ""
