@@ -196,6 +196,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
 const [dictionary, setDictionary] = useState(null);
 const [spellingSuggestions, setSpellingSuggestions] = useState([]);
 const [misspelledWord, setMisspelledWord] = useState("");
+const [regulator, setRegulator] = useState("");
 const selectedCircularRef = useRef(null);
 
   const openPdfInModal = (pdfUrl) => {
@@ -599,17 +600,35 @@ const selectedCircularRef = useRef(null);
     return `box ${config.SAAS_DEPLOYMENT && type !== "checklist" ? "disabled-box" : ""}`;
   };
 
+
   const placeholderText = () => {
+    const regulatorExamples = {
+      RBI: "DoR.AML.REC.35/14.06.001/2025-26",
+      SEBI: "SEBI/HO/AFD/AFD–PoD-2/P/CIR/2024/40",
+      IRDAI: "IRDAI/ACTL/CIR/PRO/207/10/2022",
+      NPCI: "NPCI/2024-25/Guidelines/001",
+      FSDC: "FSDC/CIR/GEN/01/2024",
+      IBBI: "IBBI/2016-17/GN/REG009.",
+      NFRA: "NFRA/GEN/2024/02",
+    };
+  
+    const selectedExample =
+      regulatorExamples[regulator?.toUpperCase()] ||
+      regulatorExamples["RBI"];
+
+      console.log(selectedExample)
+  
     return (
       <div className="containerr">
         <div className="row1">
-          <button className={getButtonClass("question")}
-          onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
-            <img
-              src="/question-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+
+          <button
+            className={getButtonClass("question")}
+            onClick={() =>
+              handleSendMessage("/question How often should IRRBB guidelines be reviewed?")
+            }
+          >
+            <img src="/question-icon.png" alt="Question Icon" className="icon" />
             <h4>Question</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -619,28 +638,13 @@ const selectedCircularRef = useRef(null);
                   resolved along with appropriate references
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /question &lt;user_query&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/question")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /question
-                  </span>
-                  &nbsp;
+                  <span className="clickable-link">/question</span>&nbsp;
                   <span style={{ color: "inherit" }}>&lt;user_query&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/question How often should IRRBB guidelines be reviewed?"
-                    //   )
-                    // }
-                  >
+                  <span className="clickable-link">
                     /question How often should IRRBB guidelines be reviewed?
                   </span>
                 </li>
@@ -651,14 +655,14 @@ const selectedCircularRef = useRef(null);
               </ul>
             </span>
           </button>
-          <button className={getButtonClass("references")}
-          onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
-
-            <img
-              src="/references-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+  
+          <button
+            className={getButtonClass("references")}
+            onClick={() =>
+              handleSendMessage(`/references ${selectedExample}`)
+            }
+          >
+            <img src="/references-icon.png" alt="References Icon" className="icon" />
             <h4>References</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -668,42 +672,33 @@ const selectedCircularRef = useRef(null);
                   the references made by a particular circular
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/references")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /references
+                  <span className="clickable-link">/references</span>
+                  <span style={{ marginLeft: "3px", color: "inherit" }}>
+                    &lt;circular_number&gt;
                   </span>
-                  <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
-                  </li>
+                </li>
                 <li>
                   <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
-                    //   )
-                    // }
-                  >
-                    /references DoR.RET.REC.59/12.01.001/2023-24
+                  <span className="clickable-link">
+                    /references {selectedExample}
                   </span>
                 </li>
                 <li>
                   <strong>Natural Language example:</strong> What are the
-                  circulars referred by circular
-                  DoR.RET.REC.59/12.01.001/2023-24
+                  circulars referred by circular {selectedExample}
                 </li>
               </ul>
             </span>
           </button>
-          <button className={getButtonClass("changes")}
-          onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
-
-            <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+  
+          <button
+            className={getButtonClass("changes")}
+            onClick={() =>
+              handleSendMessage(`/changes ${selectedExample}`)
+            }
+          >
+            <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
             <h4>Changes</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -713,42 +708,31 @@ const selectedCircularRef = useRef(null);
                   the changes made by a particular circular
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/changes")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /changes
-                  </span>
-                  &nbsp;
+                  <span className="clickable-link">/changes</span>&nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/changes A.P. (DIR Series) Circular No. 13"
-                    //   )
-                    // }
-                  >
-                    /changes A.P. (DIR Series) Circular No. 13
+                  <span className="clickable-link">
+                    /changes {selectedExample}
                   </span>
                 </li>
                 <li>
-                  <strong>Natural Language example:</strong> What are the
-                  changes made by circular A.P. (DIR Series) Circular No. 13
+                  <strong>Natural Language example:</strong> What are the changes
+                  made by circular {selectedExample}
                 </li>
               </ul>
             </span>
           </button>
-          <button className={getButtonClass("checklist")}
-          onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
-
-            <img src="/action-icon.png" alt="Question Icon" className="icon" />
+  
+          <button
+            className={getButtonClass("checklist")}
+            onClick={() =>
+              handleSendMessage(`/checklist ${selectedExample}`)
+            }
+          >
+            <img src="/action-icon.png" alt="Checklist Icon" className="icon" />
             <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
@@ -758,133 +742,75 @@ const selectedCircularRef = useRef(null);
                   items present in particular circular
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /checklist &lt;circular_number&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/checklist")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /checklist
-                  </span>
-                  &nbsp;
+                  <span className="clickable-link">/checklist</span>&nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/checklist DoR.RET.REC.59/12.01.001/2023-24"
-                    //   )
-                    // }
-                  >
-                    /checklist DoR.RET.REC.59/12.01.001/2023-24
+                  <span className="clickable-link">
+                    /checklist {selectedExample}
                   </span>
                 </li>
                 <li>
                   <strong>Natural Language example:</strong> What are action
-                  items mentioned in the circular
-                  DoR.RET.REC.59/12.01.001/2023-24
+                  items mentioned in the circular {selectedExample}
                 </li>
               </ul>
             </span>
           </button>
-        
-          <button className={getButtonClass("circular")}
-            onClick={() => setInputText("/summary")}>
-
-            <img
-              src="/circular-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+  
+          <button
+            className={getButtonClass("circular")}
+            onClick={() =>
+              handleSendMessage(`/summary ${selectedExample}`)
+            }
+          >
+            <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
             <h4>Summary</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
               <ul>
                 <li>
-                  <strong>Description:</strong> Get the important information
-                  about a circular, an AI generated summary along with three
-                  buttons to access the references, changes and actions related
-                  to that circular.
+                  <strong>Description:</strong> Get the important information about
+                  a circular, an AI generated summary along with buttons to access
+                  related references, changes and actions.
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/circular")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /summary
-                  </span>
-                  &nbsp;
+                  <span className="clickable-link">/summary</span>&nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
-                    //   )
-                    // }
-                  >
-                    /summary DoR.REG/LIC.No.72/16.05.000/2023-24
+                  <span className="clickable-link">
+                  /summary {selectedExample}
                   </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> Natural language
-                  support for this command is still under development
                 </li>
               </ul>
             </span>
           </button>
-          <button className={getButtonClass("comparedoc")}
-            onClick={() => handleSendMessage("/comparedoc")}>
-
-            <img
-              src="/circular-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+  
+          {/* Compare Doc - unchanged */}
+          <button
+            className={getButtonClass("comparedoc")}
+            onClick={() => handleSendMessage("/comparedoc")}
+          >
+            <img src="/circular-icon.png" alt="Compare Doc Icon" className="icon" />
             <h4>Compare Doc</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip-compare">
               <ul>
                 <li>
-                  <strong>Description:</strong> comparison between 2 documents
+                  <strong>Description:</strong> Comparison between 2 documents
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
                   <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/comparedoc")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /comparedoc
-                  </span>
+                  <span className="clickable-link">/comparedoc</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/comparedoc"
-                    //   )
-                    // }
-                  >
-                    /comparedoc
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> Natural language
-                  support for this command is still under development
+                  <span className="clickable-link">/comparedoc</span>
                 </li>
               </ul>
             </span>
@@ -893,6 +819,7 @@ const selectedCircularRef = useRef(null);
       </div>
     );
   };
+  
 
   const browseplaceholderText = () => {
     return (
@@ -1151,7 +1078,7 @@ const selectedCircularRef = useRef(null);
   };
   const handleBackToMenu = () => {
     setMessages([]);
-    setChatPlaceholder(placeholderText);
+    setChatPlaceholder(placeholderText());
   };
 
   const [topicsData, setTopicsData] = useState({});
@@ -1290,6 +1217,11 @@ const selectedCircularRef = useRef(null);
       console.error("Error fetching regulators:", error);
     }
   };
+
+  useEffect(() => {
+    fetchRegulators();
+  }, []);
+  
  
   useEffect(() => {
     {config.SAAS_DEPLOYMENT && (
@@ -1317,7 +1249,7 @@ const selectedCircularRef = useRef(null);
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
     if (!showRegulatorForm) {
-      fetchRegulators();
+      // fetchRegulators();
     }
   };
 
@@ -1351,7 +1283,7 @@ const selectedCircularRef = useRef(null);
     setIsErrorModalOpen(false);
   };
 
-  const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
+  const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText());
 
   useEffect(() => {
     let interval;
@@ -1504,7 +1436,7 @@ const selectedCircularRef = useRef(null);
     // '/info',
   ];
  
-  const [regulator, setRegulator] = useState("");
+
   const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
   useEffect(() => {
     if (regulator === "RBI") {
@@ -1607,7 +1539,7 @@ const handleInputChange = (event) => {
   runSearch(newText, (filtered) => {
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-    setChatPlaceholder(placeholderText);
+    setChatPlaceholder(placeholderText());
   });
 };
 
@@ -4416,7 +4348,6 @@ const handleSendMessage = async (message = null) => {
                     Component.transform(Response_body);
                 }
             } else if (response.status === 401) {
-                // Handle 401 error (session expired)
                 setIsSavingChat(false);
                 const errorResponse = await response.json();
 
@@ -4457,7 +4388,22 @@ const handleSendMessage = async (message = null) => {
             } else if (response.status === 403) {
                 toast.error("You don’t have access to this regulator.");
             } else {
-                console.error("Error:", response.statusText);
+              let errorMessage = `Error: ${response.status} ${response.statusText}`;
+
+              try {
+                  const errorBody = await response.json();
+                  if (errorBody.message) {
+                      errorMessage = errorBody.message; 
+                  }
+              } catch (err) {
+                  console.warn("Failed to parse error response JSON:", err);
+              }
+              setMessages((prevMessages) => [
+                  ...prevMessages,
+                  { text: errorMessage, isUser: false, isError: true },
+              ]);
+          
+              console.error("API Error:", errorMessage);
             }
         }
     } catch (error) {
@@ -5434,13 +5380,13 @@ const handleNewChat = async () => {
       setResponseData(null);
       setMessages([]);
       setchatApiResponse([]); 
-      setChatPlaceholder(placeholderText);
+      setChatPlaceholder(placeholderText());
     } else {
       setMessages([]);
       setResponseData(null);
       setchatApiResponse([]); 
       setActiveChatIndex(null);
-      setChatPlaceholder(placeholderText);
+      setChatPlaceholder(placeholderText());
     }
   } catch (error) {
     setIsSavingChat(false);
@@ -5641,7 +5587,7 @@ const handleChatHistoryClick = async (index) => {
       setMessages([]);
       setActiveChatIndex(null);
       setResponseData([]);
-      setChatPlaceholder(placeholderText);
+      setChatPlaceholder(placeholderText());
     }
 
     try {
@@ -5984,7 +5930,10 @@ const handleChatHistoryClick = async (index) => {
     fetchRegulator();
   }, []);
 
- 
+  useEffect(() => {
+    setChatPlaceholder(placeholderText());
+  }, [regulator]);
+  
   useEffect(() => {
     if (fileUploadVisible) {
       setQAContext(`/compare documents ${file1Name} ${file2Name}`);
@@ -6493,7 +6442,7 @@ const handleChatHistoryClick = async (index) => {
                       chatPlaceholder ? "visible" : ""
                     }`}
                   >
-                    {chatPlaceholder}
+                    {chatPlaceholder} 
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
 
@@ -7107,7 +7056,7 @@ const handleChatHistoryClick = async (index) => {
                       onClick={() => {
                         setResponseData([]);
                         setMessages([]);
-                        setChatPlaceholder(placeholderText);
+                        setChatPlaceholder(placeholderText());
                         setQAContext(`${regulator} all documents`);
                         fetchRegulator();
                       }}
