@@ -111,8 +111,8 @@ GRAPH_DATABASE_API = ""
 USERNAME = ""
 URL = ""
 
-["COMMANDS"]
-VALID_COMMANDS =  []
+[COMMANDS]
+VALID_COMMANDS = ["action", "changes", "compliance", "help", "new", "references", "question", "circular", "comparedoc","sonarq"]
 
 [CONTACTUS]
 EMAIL_SEND = ""

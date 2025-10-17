@@ -24,6 +24,8 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
         required_count: cachedGraphProgressData.total_nodes_expected || 0,
         current_relationships: cachedGraphProgressData.current_relationships || 0,
         required_relationships: cachedGraphProgressData.total_relationships_expected || 0,
+        node_progress_percentage: cachedGraphProgressData.node_progress_percentage || 0,
+        relationship_progress_percentage: cachedGraphProgressData.relationship_progress_percentage || 0,
         message: cachedGraphProgressData.message || "",
         status: cachedGraphProgressData.status || "not_started",
         regulator: "Nodes and Relationship Database",
@@ -87,6 +89,8 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
             required_count: graphData.total_nodes_expected || 0,
             current_relationships: graphData.current_relationships || 0,
             required_relationships: graphData.total_relationships_expected || 0,
+            node_progress_percentage: graphData.node_progress_percentage || 0,
+            relationship_progress_percentage: graphData.relationship_progress_percentage || 0,
             message: graphData.message || "",
             status: graphData.status || "not_started",
             regulator: "Nodes and Relationship Database",
@@ -169,37 +173,104 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
             </div>
           </div>
 
-          {/* Compact Progress Bar - Always Visible */}
-          <div className="compact-progress-section">
-            <div className="compact-progress-bar">
-              <div
-                className={`compact-progress-fill ${getStatusColor(progress.status)}`}
-                style={{ width: `${progress?.progress_percentage ?? 0}%` }}
-              />
+          {/* Compact Progress Bar - Always Visible (hidden for graph card) */}
+          {cardId !== "graph" && (
+            <div className="compact-progress-section">
+              <div className="compact-progress-bar">
+                <div
+                  className={`compact-progress-fill ${getStatusColor(progress.status)}`}
+                  style={{ width: `${progress?.progress_percentage ?? 0}%` }}
+                />
+              </div>
+              <span className="compact-percentage">
+                {(progress?.progress_percentage ?? 0).toFixed(2)}%
+              </span>
             </div>
-            <span className="compact-percentage">
-              {(progress?.progress_percentage ?? 0).toFixed(2)}%
-            </span>
-          </div>
+          )}
 
           {/* Expandable Content - Hidden when collapsed */}
           <div className="expandable-content">
             {/* For graph progress, show nodes and relationships separately */}
             {cardId === "graph" ? (
               <>
-                <div className="document-count">
-                  <span className="count-label">Nodes Ingested</span>
-                  <span className="count-value">
-                    {progress.current_count}{" "}
-                    <span className="count-total">/ {progress.required_count}</span>
-                  </span>
+                {/* Nodes Progress */}
+                <div className="sub-progress-section">
+                  <div className="document-count" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="count-label">Nodes Ingested</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="count-value">
+                        {progress.current_count}{" "}
+                        <span className="count-total">/ {progress.required_count}</span>
+                      </span>
+                      {progress.node_progress_percentage >= 100 ? (
+                        <span style={{
+                          fontSize: '12px',
+                          color: '#16a34a',
+                          fontWeight: '600',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}>
+                          <CheckCircle size={14} /> Completed
+                        </span>
+                      ) : progress.node_progress_percentage > 0 ? (
+                        <span style={{ fontSize: '12px', color: '#2563eb', fontWeight: '600' }}>In Progress</span>
+                      ) : (
+                        <span style={{ fontSize: '12px', color: '#6b7280', fontWeight: '600' }}>Not Started</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="compact-progress-section" style={{ marginTop: '8px' }}>
+                    <div className="compact-progress-bar">
+                      <div
+                        className={`compact-progress-fill ${progress.node_progress_percentage >= 100 ? 'completed' : progress.node_progress_percentage > 0 ? 'in_progress' : 'not_started'}`}
+                        style={{ width: `${Math.min(progress?.node_progress_percentage ?? 0, 100)}%` }}
+                      />
+                    </div>
+                    <span className="compact-percentage">
+                      {Math.min(progress?.node_progress_percentage ?? 0, 100).toFixed(2)}%
+                    </span>
+                  </div>
                 </div>
-                <div className="document-count">
-                  <span className="count-label">Relationships Ingested</span>
-                  <span className="count-value">
-                    {progress.current_relationships}{" "}
-                    <span className="count-total">/ {progress.required_relationships}</span>
-                  </span>
+
+                {/* Relationships Progress */}
+                <div className="sub-progress-section" style={{ marginTop: '16px' }}>
+                  <div className="document-count" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="count-label">Relationships Ingested</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="count-value">
+                        {progress.current_relationships}{" "}
+                        <span className="count-total">/ {progress.required_relationships}</span>
+                      </span>
+                      {progress.relationship_progress_percentage >= 100 ? (
+                        <span style={{
+                          fontSize: '12px',
+                          color: '#16a34a',
+                          fontWeight: '600',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}>
+                          <CheckCircle size={14} /> Completed
+                        </span>
+                      ) : progress.relationship_progress_percentage > 0 ? (
+                        <span style={{ fontSize: '12px', color: '#2563eb', fontWeight: '600' }}>In Progress</span>
+                      ) : (
+                        <span style={{ fontSize: '12px', color: '#6b7280', fontWeight: '600' }}>Not Started</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="compact-progress-section" style={{ marginTop: '8px' }}>
+                    <div className="compact-progress-bar">
+                      <div
+                        className={`compact-progress-fill ${progress.relationship_progress_percentage >= 100 ? 'completed' : progress.relationship_progress_percentage > 0 ? 'in_progress' : 'not_started'}`}
+                        style={{ width: `${progress?.relationship_progress_percentage ?? 0}%` }}
+                      />
+                    </div>
+                    <span className="compact-percentage">
+                      {(progress?.relationship_progress_percentage ?? 0).toFixed(2)}%
+                    </span>
+                  </div>
                 </div>
               </>
             ) : (
@@ -212,16 +283,43 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
               </div>
             )}
 
-            {isInProgress && progress.eta_formatted && (
+            {cardId === "graph" && (isInProgress || progress.status === "not_started") ? (
               <div className="eta-section">
-                <span className="eta-label">Estimated Time Remaining</span>
+                <span className="eta-label">
+                  {progress.status === "not_started"
+                    ? "Estimated Time"
+                    : progress.node_progress_percentage >= 100 && progress.relationship_progress_percentage === 0
+                    ? "Estimated Time for Relationships"
+                    : "Estimated Time Remaining"}
+                </span>
+                <span className="eta-value">
+                  {progress.relationship_progress_percentage === 0 && progress.node_progress_percentage >= 100
+                    ? "Relationships ingestion not started yet"
+                    : progress.eta_formatted}
+                </span>
+              </div>
+            ) : (isInProgress || progress.status === "not_started") && progress.eta_formatted ? (
+              <div className="eta-section">
+                <span className="eta-label">Estimated Time{progress.status === "not_started" ? "" : " Remaining"}</span>
                 <span className="eta-value">{progress.eta_formatted}</span>
               </div>
-            )}
+            ) : null}
 
-            <div className="progress-message">
-              <p>{progress.message}</p>
-            </div>
+            {cardId === "graph" ? (
+              <div className="progress-message">
+                <p>
+                  {progress.node_progress_percentage >= 100 && progress.relationship_progress_percentage === 0
+                    ? "Nodes ingestion completed. Relationships ingestion will begin shortly."
+                    : progress.node_progress_percentage >= 100 && progress.relationship_progress_percentage > 0 && progress.relationship_progress_percentage < 100
+                    ? `Nodes ingestion completed. Relationships ingestion in progress: ${progress.relationship_progress_percentage.toFixed(2)}% completed.`
+                    : progress.message}
+                </p>
+              </div>
+            ) : (
+              <div className="progress-message">
+                <p>{progress.message}</p>
+              </div>
+            )}
 
             {isCompleted && (
               <div className="completion-message">
@@ -288,11 +386,11 @@ export default function IngestionProgress({ modalMode = false, cachedGraphProgre
   // If text+vector are complete, don't show graph progress in main chat (only in modal)
   const showGraphInMain = !(databaseCompleted && azureCompleted);
 
-  // Check if all processes are completed or not started - hide component
+  // Check if any processes are active (in_progress or not_started) - hide only if all completed
   const hasActiveProgress =
-    (databaseProgress && databaseProgress.status === "in_progress") ||
-    (azureProgress && azureProgress.status === "in_progress") ||
-    (graphProgress && graphProgress.status === "in_progress");
+    (databaseProgress && (databaseProgress.status === "in_progress" || databaseProgress.status === "not_started")) ||
+    (azureProgress && (azureProgress.status === "in_progress" || azureProgress.status === "not_started")) ||
+    (graphProgress && (graphProgress.status === "in_progress" || graphProgress.status === "not_started"));
 
   if (!hasActiveProgress) {
     return null;

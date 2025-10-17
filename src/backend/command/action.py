@@ -152,10 +152,11 @@ class Action(DZCommand):
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
 
                 metadatas =  self.text_db.execute_query(query4)
-            latest_version = metadatas[0]["meta"].get("id", None)
-            if latest_version:
-                query5 = self.build_query('id', latest_version)
-                metadatas =  self.text_db.execute_query(query5)
+            # latest_version = metadatas[0]["meta"].get("latest_version", None)
+            # print(f"Latest version: {latest_version}", flush=True)
+            # if latest_version:
+            #     query5 = self.build_query('id', latest_version)
+            #     metadatas =  self.text_db.execute_query(query5)
             checklist = metadatas[0]["meta"]["auditor_checklist"]
             document_id = metadatas[0]["meta"]["id"]
             title = metadatas[0]["meta"]["subject"]
@@ -166,6 +167,17 @@ class Action(DZCommand):
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
             cleaned_checklist = self.clean_checklist(checklist)
+
+            # Check if checklist is empty after cleaning
+            if not cleaned_checklist or all(not chapter.get('checklist', []) for chapter in cleaned_checklist):
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "No checklist items found for this document.",
+                        },
+                    },
+                )
 
             return self.response_jsonify((cleaned_checklist, title, pdf_path, checklist_creation_date, document_id))
         
