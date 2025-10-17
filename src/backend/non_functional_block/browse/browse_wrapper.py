@@ -142,6 +142,9 @@ class DZDocumentBrowse:
                 else:
                     return ["No documents found matching the search criteria."]
 
+            if not search_results:
+                return ["No documents found matching the search criteria."]
+
             status_dict = self.handler.get_upload_status()
             # if provided_params == 1:
             for entry in search_results[0]:
