@@ -512,7 +512,7 @@ useEffect(() => {
       // Check graph ingestion status separately
       if (graphResponse.ok) {
         const graphData = await graphResponse.json();
-        const graphInProgress = graphData.status === 'in_progress';
+        const graphInProgress = graphData.status === 'in_progress' || graphData.status === 'not_started';
         const graphCompleted = graphData.status === 'completed';
 
         setGraphIngestionInProgress(graphInProgress);
@@ -737,7 +737,7 @@ useEffect(() => {
             </span>
           </button>
           <Tooltip
-            title={graphIngestionInProgress ? "Graph Database ingestion is in progress — please wait until it completes." : ""}
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
             arrow
             placement="top"
           >
@@ -795,7 +795,7 @@ useEffect(() => {
             </span>
           </Tooltip>
           <Tooltip
-            title={graphIngestionInProgress ? "Graph Database ingestion is in progress — please wait until it completes." : ""}
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
             arrow
             placement="top"
           >
@@ -1004,7 +1004,7 @@ useEffect(() => {
       <div className="containerr">
         <div className="row1">
           <Tooltip
-            title={graphIngestionInProgress ? "Graph Database ingestion is in progress — please wait until it completes." : ""}
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
             arrow
             placement="top"
           >
@@ -1067,7 +1067,7 @@ useEffect(() => {
             </span>
           </Tooltip>
           <Tooltip
-            title={graphIngestionInProgress ? "Graph Database ingestion is in progress — please wait until it completes." : ""}
+            title={graphIngestionInProgress ? (cachedGraphProgress?.status === 'not_started' ? "Graph Database ingestion not started yet — please wait until it completes." : "Graph Database ingestion is in progress — please wait until it completes.") : ""}
             arrow
             placement="top"
           >
@@ -6308,7 +6308,9 @@ const handleChatHistoryClick = async (index) => {
                       onClick={() => setShowGraphProgressModal(true)}
                       title="Click to view progress details"
                     >
-                      Graph Database Ingestion is in progress
+                      {cachedGraphProgress?.status === 'not_started'
+                        ? 'Graph Database Ingestion not started yet'
+                        : 'Graph Database Ingestion is in progress'}
                     </span>
                   )}
 
