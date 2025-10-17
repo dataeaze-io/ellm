@@ -281,6 +281,7 @@ class GetIngestionProgress:
 
         Checks current node and relationship counts vs. expected counts in config.
         Calculates overall progress percentage, ETA, and status message.
+        Only incomplete components contribute to overall progress percentage.
         """
         try:
             data_ing_cfg = self.cfg.get("DATA_INGESTION", {}) or {}
@@ -302,31 +303,53 @@ class GetIngestionProgress:
 
             logger.info(f"Graph DB Ingestion Status: Nodes={node_count}/{expected_nodes}, Rels={rel_count}/{expected_rels}")
 
-            # Compute individual progress %
-            node_progress = round((node_count / expected_nodes) * 100, 2) if expected_nodes > 0 else 0
-            rel_progress = round((rel_count / expected_rels) * 100, 2) if expected_rels > 0 else 0
+            # Check completion status for each component
+            nodes_complete = node_count >= expected_nodes
+            rels_complete = rel_count >= expected_rels
 
-            # Combined progress based on total counts (nodes + relationships)
-            total_expected = expected_nodes + expected_rels
-            total_current = node_count + rel_count
-            overall_progress_percentage = round((total_current / total_expected) * 100, 2) if total_expected > 0 else 0
+            # Compute individual progress % (capped at 100%)
+            node_progress = min(round((node_count / expected_nodes) * 100, 2), 100) if expected_nodes > 0 else 0
+            rel_progress = min(round((rel_count / expected_rels) * 100, 2), 100) if expected_rels > 0 else 0
 
-            # Determine status
-            if node_count >= expected_nodes and rel_count >= expected_rels:
+            # Determine overall status
+            if nodes_complete and rels_complete:
                 status = "completed"
             elif node_count > 0 or rel_count > 0:
                 status = "in_progress"
             else:
                 status = "not_started"
 
-            # ETA Calculation (assume baseline total ingestion ~10 mins)
+            # Calculate overall progress percentage based on INCOMPLETE components only
+            incomplete_components = []
+            total_incomplete_current = 0
+            total_incomplete_expected = 0
+
+            if not nodes_complete:
+                incomplete_components.append("nodes")
+                total_incomplete_current += node_count
+                total_incomplete_expected += expected_nodes
+
+            if not rels_complete:
+                incomplete_components.append("relationships")
+                total_incomplete_current += rel_count
+                total_incomplete_expected += expected_rels
+
+            # Calculate overall progress
+            if status == "completed":
+                overall_progress_percentage = 100.0
+            elif total_incomplete_expected > 0:
+                overall_progress_percentage = min(round((total_incomplete_current / total_incomplete_expected) * 100, 2), 100)
+            else:
+                overall_progress_percentage = 0.0
+
+            # ETA Calculation (only for in_progress status)
             eta_seconds = None
             eta_formatted = "Calculating..."
             baseline_total_time = self.cfg["DATA_INGESTION_ETA"]["GRAPH_DATABASE"]  # seconds
 
-            if status == "in_progress" and overall_progress_percentage > 0:
+            if status == "in_progress" and overall_progress_percentage > 0 and overall_progress_percentage < 100:
                 remaining_percentage = 100 - overall_progress_percentage
-                eta_seconds = int((baseline_total_time * remaining_percentage) / 100)
+                eta_seconds = max(int((baseline_total_time * remaining_percentage) / 100), 0)
 
                 if eta_seconds < 60:
                     eta_formatted = f"{eta_seconds}s"
@@ -338,6 +361,9 @@ class GetIngestionProgress:
             elif status == "completed":
                 eta_seconds = 0
                 eta_formatted = "Completed"
+            else:
+                eta_seconds = baseline_total_time
+                eta_formatted = "Not started yet"
 
             # Construct response message
             if status == "completed":
@@ -347,7 +373,27 @@ class GetIngestionProgress:
             else:
                 message = "Graph ingestion has not started yet."
 
-            # Build detailed response (same format as ingestion_progress)
+            # Build detailed response with component-level details
+            graph_components = []
+
+            # Add Nodes component
+            graph_components.append({
+                "component": "Nodes",
+                "status": "completed" if nodes_complete else "in_progress",
+                "current_count": node_count,
+                "required_count": expected_nodes,
+                "progress_percentage": node_progress
+            })
+
+            # Add Relationships component
+            graph_components.append({
+                "component": "Relationships",
+                "status": "completed" if rels_complete else "in_progress",
+                "current_count": rel_count,
+                "required_count": expected_rels,
+                "progress_percentage": rel_progress
+            })
+
             response = {
                 "status": status,
                 "message": message,
@@ -360,22 +406,7 @@ class GetIngestionProgress:
                 "overall_progress_percentage": overall_progress_percentage,
                 "eta_seconds": eta_seconds,
                 "eta_formatted": eta_formatted,
-                "graph_components": [
-                    {
-                        "component": "Nodes",
-                        "status": "completed" if node_count >= expected_nodes else "in_progress",
-                        "current_count": node_count,
-                        "required_count": expected_nodes,
-                        "progress_percentage": node_progress
-                    },
-                    {
-                        "component": "Relationships",
-                        "status": "completed" if rel_count >= expected_rels else "in_progress",
-                        "current_count": rel_count,
-                        "required_count": expected_rels,
-                        "progress_percentage": rel_progress
-                    }
-                ]
+                "graph_components": graph_components
             }
 
             return jsonify(response), 200
@@ -386,7 +417,7 @@ class GetIngestionProgress:
                 "status": "error",
                 "message": "Failed to fetch graph ingestion progress."
             }), 500
-
+            
     def get_combined_progress(self):
         """Combine both progress reports."""
         db_result = self.get_ingestion_progress()
