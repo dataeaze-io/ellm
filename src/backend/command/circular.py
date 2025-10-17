@@ -127,7 +127,7 @@ class Circular(DZCommand):
             except Exception:
                 summary = None
             metadta_dic = {
-                    "name":circular_number,
+                    "name": subject if circular_number == "NA" else circular_number,
                     "date":date,
                     "subject":subject,
                     "summary":summary,
