@@ -73,7 +73,7 @@ if __name__ == "__main__":
         config = toml.load(args.config_file)
         azure_config = Dynaconf(settings_files=[config["DATA_INGESTION"]["CONFIG_FILE"], config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
         ray.init(ignore_reinit_error=True, num_cpus=azure_config['RAY']['NUM_CPUS'])
-        rate_limiter_actor = RateLimiter.remote(azure_config['GENERATOR']['RATE_LIMITS'])
+        rate_limiter_actor = RateLimiter.remote(azure_config['DEFAULT']['RATE_LIMITS'])
         rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
         data_ingest = DataIngestion(config_data_ingestion=config, rate_limiter=rate_limiter)
         data_dump = DataDumpIngest(config=config)
