@@ -747,7 +747,10 @@ useEffect(() => {
             <span>
               <button className={getButtonClass("references")}
               disabled={ingestionInProgress || graphIngestionInProgress || (config.SAAS_DEPLOYMENT && "references" !== "checklist")}
-              onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
+              onClick={() =>
+                handleSendMessage(`/references ${selectedExample}`)
+              }
+              >
 
                 <img
                   src="/references-icon.png"
@@ -784,7 +787,7 @@ useEffect(() => {
                         //   )
                         // }
                       >
-                        /references DoR.RET.REC.59/12.01.001/2023-24
+                       /references {selectedExample}
                       </span>
                     </li>
                     <li>
@@ -805,7 +808,9 @@ useEffect(() => {
             <span>
               <button className={getButtonClass("changes")}
               disabled={ingestionInProgress || graphIngestionInProgress || (config.SAAS_DEPLOYMENT && "changes" !== "checklist")}
-              onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
+              onClick={() =>
+                handleSendMessage(`/changes ${selectedExample}`)
+              }>
 
                 <img src="/changes-icon.png" alt="Question Icon" className="icon" />
                 <h4>Changes</h4>
@@ -839,7 +844,7 @@ useEffect(() => {
                         //   )
                         // }
                       >
-                        /changes A.P. (DIR Series) Circular No. 13
+                       /changes {selectedExample}
                       </span>
                     </li>
                     <li>
@@ -853,7 +858,9 @@ useEffect(() => {
           </Tooltip>
           <button className={getButtonClass("checklist")}
           disabled={ingestionInProgress}
-          onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
+          onClick={() =>
+            handleSendMessage(`/checklist ${selectedExample}`)
+          }>
 
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
             <h4>Checklist</h4>
@@ -885,7 +892,9 @@ useEffect(() => {
         
           <button className={getButtonClass("circular")}
             disabled={ingestionInProgress || (config.SAAS_DEPLOYMENT && "circular" !== "checklist")}
-            onClick={() => setInputText("/summary")}>
+            onClick={() =>
+              handleSendMessage(`/summary ${selectedExample}`)
+            }>
 
             <img
               src="/circular-icon.png"
