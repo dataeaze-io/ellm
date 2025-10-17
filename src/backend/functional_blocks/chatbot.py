@@ -597,13 +597,23 @@ class DZCompliEazeChatBot(DzChatBot):
             
         return user_input
     
-    def _check_valid_commands(self,user_input):
-        valid_commands = self.cfg["COMMANDS"]["VALID_COMMANDS"]
+    def _check_valid_commands(self, user_input):
         valid_commands = set(cmd.lower() for cmd in self.cfg["COMMANDS"]["VALID_COMMANDS"])
-
+        
+        # Mapping for display names in response
+        command_display_names = {
+            "action": "checklist",
+            "compliance": "browse",
+            "circular": "summary"
+        }
+        
         command = user_input[0].lower()
         if command not in valid_commands:
-            commands_list_str = ", ".join(f"/{cmd}" for cmd in valid_commands)
+            # Build commands list with renamed display names
+            commands_list_str = ", ".join(
+                f"/{command_display_names.get(cmd, cmd)}" 
+                for cmd in sorted(valid_commands)
+            )
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
