@@ -6,6 +6,9 @@ from src.backend.non_functional_block.browse.browse_handler import (
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, session
 from src.backend.non_functional_block.rbac.access_required import api_access_required
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+logger = logger.bind(phase="application")
 
 class DZDocumentBrowse:
     """Class for handling document browsing."""
@@ -50,120 +53,138 @@ class DZDocumentBrowse:
         search_results = []
         provided_params = 0
         try:
+            logger.info(f"Starting document search with parameters: {list(data.keys())}")
+            logger.debug(f"Search data: {data}")
 
+            # Combined filters
             if 'startDate' in data.keys() and 'endDate' in data.keys() and 'circular_number' in data.keys():
+                logger.info("Using combined filter: date range + circular number")
                 circular_number = data.get("circular_number")
                 from_date = data.get("startDate")
                 to_date = data.get("endDate")
                 docs = self.handler.search_by_date_circular_number(data,circular_number,from_date, to_date,regulator_list)
                 if docs:
+                    logger.info(f"Date+Circular filter returned {len(docs)} documents")
                     search_results.append(docs)
+                    provided_params += 1
                 else:
-                    return ["No documents found matching the search criteria."]
+                    logger.warning("Date+Circular filter returned no documents")
 
             if 'startDate' in data.keys() and 'endDate' in data.keys() and 'title' in data.keys():
+                logger.info("Using combined filter: date range + title")
                 title = data.get("title")
                 from_date = data.get("startDate")
                 to_date = data.get("endDate")
                 docs = self.handler.search_by_date_title(data,title,from_date, to_date,regulator_list)
                 if docs:
+                    logger.info(f"Date+Title filter returned {len(docs)} documents")
                     search_results.append(docs)
+                    provided_params += 1
                 else:
-                    return ["No documents found matching the search criteria."]
+                    logger.warning("Date+Title filter returned no documents")
 
             if 'startDate' in data.keys() and 'endDate' in data.keys() and 'context' in data.keys():
+                logger.info("Using combined filter: date range + context")
                 search_string = data.get("context")
                 from_date = data.get("startDate")
                 to_date = data.get("endDate")
                 docs = self.handler.search_by_context_date(data,search_string,from_date, to_date,regulator_list)
                 if docs:
+                    logger.info(f"Date+Context filter returned {len(docs)} documents")
                     search_results.append(docs)
+                    provided_params += 1
                 else:
-                    return ["No documents found matching the search criteria."]
+                    logger.warning("Date+Context filter returned no documents")
 
+            # Individual filters - don't return early, collect all results
             doc_type = data.get("doc_type")
             if doc_type:
+                logger.info(f"Applying doc_type filter: {doc_type}")
                 provided_params += 1
                 doc_type_documents = self.handler.search_by_type(data,doc_type,regulator_list)
                 if doc_type_documents:
+                    logger.info(f"Doc_type filter returned {len(doc_type_documents)} documents")
                     search_results.append(doc_type_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
-
+                    logger.warning(f"Doc_type filter '{doc_type}' returned no documents")
 
             topic = data.get("topic")
             if topic:
+                logger.info(f"Applying topic filter: {topic}")
                 provided_params += 1
                 topic_documents = self.handler.search_by_topic(data,topic,regulator_list)
                 if topic_documents:
+                    logger.info(f"Topic filter returned {len(topic_documents)} documents")
                     search_results.append(topic_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
-
+                    logger.warning(f"Topic filter '{topic}' returned no documents")
 
             title = data.get("title")
             if title:
+                logger.info(f"Applying title filter: {title}")
                 provided_params += 1
                 title_documents = self.handler.search_by_title(data,title,regulator_list)
                 if title_documents:
+                    logger.info(f"Title filter returned {len(title_documents)} documents")
                     search_results.append(title_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
-
+                    logger.warning(f"Title filter '{title}' returned no documents")
 
             circular_number = data.get("circular_number")
             if circular_number:
+                logger.info(f"Applying circular_number filter: {circular_number}")
                 provided_params += 1
                 circular_documents = self.handler.search_by_circular(data,circular_number,regulator_list)
-                print("len circular_documents",len(circular_documents),flush=True)
-                print("circular_documents",circular_documents, flush= True)
                 if circular_documents:
+                    logger.info(f"Circular_number filter returned {len(circular_documents)} documents")
                     search_results.append(circular_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
-
+                    logger.warning(f"Circular_number filter '{circular_number}' returned no documents")
 
             from_date = data.get("startDate")
             to_date = data.get("endDate")
             if from_date and to_date:
+                logger.info(f"Applying date range filter: {from_date} to {to_date}")
                 provided_params += 1
                 time_range_documents = self.handler.search_in_time_range(data,from_date, to_date,regulator_list)
                 if time_range_documents:
+                    logger.info(f"Date range filter returned {len(time_range_documents)} documents")
                     search_results.append(time_range_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
+                    logger.warning(f"Date range filter returned no documents")
 
             search_string = data.get("context")
             if search_string:
+                logger.info(f"Applying context filter: {search_string[:50]}...")
                 provided_params += 1
                 context_documents = self.handler.search_by_context(data,search_string,regulator_list)
                 if context_documents:
+                    logger.info(f"Context filter returned {len(context_documents)} documents")
                     search_results.append(context_documents)
                 else:
-                    return ["No documents found matching the search criteria."]
+                    logger.warning("Context filter returned no documents")
 
             if not search_results:
                 return ["No documents found matching the search criteria."]
 
             status_dict = self.handler.get_upload_status()
-            # if provided_params == 1:
-            for entry in search_results[0]:
-                if entry['id'] in status_dict:
-                    entry['meta']['status'] = status_dict[entry['id']]
-            return search_results[0]
-            # print("len search_results",len(search_results),flush=True)
-            # print("search_results",search_results, flush=True)
-            # if provided_params > 1:
-            #     intersection = self.get_intersection(search_results)
-            #     for entry in intersection:
-            #         # print("######",entry, flush=True)
-            #         if entry['id'] in status_dict:
-            #             entry['meta']['status'] = status_dict[entry['id']]
-            #     return intersection
-        except Exception:
-            return ["An error occurred while searching for documents"]
+            if provided_params > 1:
+                # Multiple filters applied - use intersection
+                intersection = self.get_intersection(search_results)
+                for entry in intersection:
+                    if entry['id'] in status_dict:
+                        entry['meta']['status'] = status_dict[entry['id']]
+                return intersection
+            else:
+                # Single filter applied - return as-is
+                for entry in search_results[0]:
+                    if entry['id'] in status_dict:
+                        entry['meta']['status'] = status_dict[entry['id']]
+                return search_results[0]
+        except Exception as e:
+            logger.error("Error during document search",e)
 
-        return ["No documents found matching the search criteria."]
+            return ["No documents found matching the search criteria."]
 
 
     def get_intersection(self:"DZDocumentBrowse", documents_list:list) -> list:
