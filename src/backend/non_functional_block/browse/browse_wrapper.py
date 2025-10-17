@@ -94,7 +94,7 @@ class DZDocumentBrowse:
             topic = data.get("topic")
             if topic:
                 provided_params += 1
-                topic_documents = self.handler.search_by_topic(data,doc_type,regulator_list)
+                topic_documents = self.handler.search_by_topic(data,topic,regulator_list)
                 if topic_documents:
                     search_results.append(topic_documents)
                 else:
