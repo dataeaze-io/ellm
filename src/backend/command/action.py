@@ -168,6 +168,17 @@ class Action(DZCommand):
 
             cleaned_checklist = self.clean_checklist(checklist)
 
+            # Check if checklist is empty after cleaning
+            if not cleaned_checklist or all(not chapter.get('checklist', []) for chapter in cleaned_checklist):
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "No checklist items found for this document.",
+                        },
+                    },
+                )
+
             return self.response_jsonify((cleaned_checklist, title, pdf_path, checklist_creation_date, document_id))
         
         except Exception as e:
