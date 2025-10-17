@@ -170,7 +170,10 @@ class DZDocumentBrowse:
             status_dict = self.handler.get_upload_status()
             if provided_params > 1:
                 # Multiple filters applied - use intersection
+                logger.info(f"Multiple filters detected ({provided_params}). Computing intersection.")
                 intersection = self.get_intersection(search_results)
+                if not intersection:
+                    return ["No documents found matching the search criteria."]
                 for entry in intersection:
                     if entry['id'] in status_dict:
                         entry['meta']['status'] = status_dict[entry['id']]
@@ -206,12 +209,17 @@ class DZDocumentBrowse:
         document_dict = {doc["id"]: doc for sublist in documents_list for doc in sublist}
 
         intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc["id"] for doc in sublist) for sublist in documents_list)]
-        if len(intersection_documents) != 0:
+        # Add total_count to each document if results found
+        if len(intersection_documents) > 0:
             count = len(intersection_documents)
-            for i in intersection_documents:
-                i["total_count"]=count
-        if len(intersection_documents) < 1:
-            return ["No documents found matching the search criteria."]
+            for doc in intersection_documents:
+                doc["total_count"] = count
+            logger.info(f"Intersection found {count} documents matching all filters")
+        else:
+            logger.info("Intersection found no documents matching all filters")
+
+        # Return empty list instead of error message
+        # Error handling is done in search_document()
         return intersection_documents
 
     def browse_document(self:"DZDocumentBrowse") -> tuple:
