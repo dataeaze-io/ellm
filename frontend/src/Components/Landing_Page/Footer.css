@@ -40,9 +40,9 @@
  
 @media (max-width: 768px) {
   .footer {
-    position: absolute;
+    position: relative;
     bottom: 0;
-    top: 766%;
+    /* top: 766%; */
     flex-direction: column;
   }
 
