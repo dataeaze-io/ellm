@@ -120,9 +120,9 @@ function NavbarComponent() {
           >
             <span style={{ color: "#4FC2C9" }}>Compli</span>e<span style={{ color: "#000" }}>aze</span>
           </div>
-          <button className="demo-button" onClick={() => handleLinkClick("pricing")}>
+          {/* <button className="demo-button" onClick={() => handleLinkClick("pricing")}>
           Get Complieaze
-          </button>
+          </button> */}
           <button className="breadcrumb-toggle" onClick={toggleSidebar}>
             {isSidebarOpen ? (
               <FontAwesomeIcon icon={faTimes} />

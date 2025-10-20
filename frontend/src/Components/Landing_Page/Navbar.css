@@ -84,7 +84,7 @@
 @media (max-width: 768px) {
   .navbar {
     justify-content: center;
-    padding: 18px 8px !important;
+    padding: 28px 8px !important;
     top: 2%;
     img {
       left: 4%;
