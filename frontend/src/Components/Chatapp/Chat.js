@@ -687,13 +687,13 @@ useEffect(() => {
 
   const placeholderText = () => {
     const regulatorExamples = {
-      RBI: "DoR.AML.REC.35/14.06.001/2025-26",
-      SEBI: "SEBI/HO/AFD/AFD–PoD-2/P/CIR/2024/40",
-      IRDAI: "IRDAI/ACTL/CIR/PRO/207/10/2022",
-      NPCI: "NPCI/2024-25/Guidelines/001",
-      FSDC: "FSDC/CIR/GEN/01/2024",
-      IBBI: "IBBI/2016-17/GN/REG009.",
-      NFRA: "NFRA/GEN/2024/02",
+      RBI: "DOR.STR.REC.34/21.04.048/2025-26",
+      SEBI: "SEBI/HO/AFD/AFD-POD-3/P/CIR/2025/71",
+      IRDAI: "IRDAI/HLT/CIR/GDL/31/01/2024",
+      NPCI: "NPCI/UPI/OC/201A/2025-26",
+      FSDC: "Filling up two vacancy of Dy Director in Department of Economic Affairs, Ministry of Finance, on deputation basis",
+      IBBI: "Circular - Mandatory Use of Baanknet (formerly eBKray) Auction Platform for Liquidation",
+      NFRA: "Order in the matter of Sanwaria Consumer Limited against CA Santosh Deshmukh for FY 2017-18",
     };
   
     const selectedExample =

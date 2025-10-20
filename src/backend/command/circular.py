@@ -103,6 +103,14 @@ class Circular(DZCommand):
 
             if len(metadatas) < 1:
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_subject' = '{context_document}' OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
+
+            # Check if we have any results after all queries
+            if len(metadatas) < 1:
+                return jsonify({
+                    "content_type": "DzTextUiComponent",
+                    "content": {"asstresponse": f"No circular found for: {context_document}"},
+                })
+
             pdf_id = metadatas[0]["meta"]["id"]
             self.session["document_id"] = pdf_id            
             if not self.cfg["DISABLE_VECTOR_DB"]:
