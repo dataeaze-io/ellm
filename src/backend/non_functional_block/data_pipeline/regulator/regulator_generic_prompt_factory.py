@@ -1,4 +1,4 @@
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 from src.backend.non_functional_block.data_pipeline.core.prompt_factory import DzPromptFactory
 class RegulatorPromptFactory(DzPromptFactory):
     def __init__(self) -> None:
