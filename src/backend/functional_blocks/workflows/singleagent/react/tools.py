@@ -5,8 +5,8 @@ from typing import Any, Dict, Optional, Type
 
 from src.backend.core.command import DZCommand
 from flask import request
-from langchain.callbacks.manager import CallbackManagerForToolRun
-from langchain.tools.base import BaseTool
+from langchain_classic.callbacks.manager import CallbackManagerForToolRun
+from langchain_core.tools.base import BaseTool
 from pydantic import BaseModel, Field
 
 
