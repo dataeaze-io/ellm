@@ -307,9 +307,27 @@ class GetIngestionProgress:
             nodes_complete = node_count >= expected_nodes
             rels_complete = rel_count >= expected_rels
 
-            # Compute individual progress % (capped at 100%)
-            node_progress = min(round((node_count / expected_nodes) * 100, 2), 100) if expected_nodes > 0 else 0
-            rel_progress = min(round((rel_count / expected_rels) * 100, 2), 100) if expected_rels > 0 else 0
+            # Compute individual progress %
+            # Show actual percentage, even if it exceeds 100% (to indicate over-ingestion)
+            # Only show exactly 100% when count >= expected
+            # If incomplete, cap at 99.99% to avoid rounding confusion
+            if expected_nodes > 0:
+                if nodes_complete:
+                    node_progress = 100.0
+                else:
+                    calculated = round((node_count / expected_nodes) * 100, 2)
+                    node_progress = min(calculated, 99.99)  # Cap at 99.99% if not complete
+            else:
+                node_progress = 0
+
+            if expected_rels > 0:
+                if rels_complete:
+                    rel_progress = 100.0
+                else:
+                    calculated = round((rel_count / expected_rels) * 100, 2)
+                    rel_progress = min(calculated, 99.99)  # Cap at 99.99% if not complete
+            else:
+                rel_progress = 0
 
             # Determine overall status
             if nodes_complete and rels_complete:
@@ -338,30 +356,34 @@ class GetIngestionProgress:
             if status == "completed":
                 overall_progress_percentage = 100.0
             elif total_incomplete_expected > 0:
-                overall_progress_percentage = min(round((total_incomplete_current / total_incomplete_expected) * 100, 2), 100)
+                calculated = round((total_incomplete_current / total_incomplete_expected) * 100, 2)
+                # Cap at 99.99% if not fully completed to avoid rounding to 100%
+                overall_progress_percentage = min(calculated, 99.99)
             else:
                 overall_progress_percentage = 0.0
 
-            # ETA Calculation (only for in_progress status)
+            # ETA Calculation
             eta_seconds = None
             eta_formatted = "Calculating..."
             baseline_total_time = self.cfg["DATA_INGESTION_ETA"]["GRAPH_DATABASE"]  # seconds
 
-            if status == "in_progress" and overall_progress_percentage > 0 and overall_progress_percentage < 100:
-                remaining_percentage = 100 - overall_progress_percentage
-                eta_seconds = max(int((baseline_total_time * remaining_percentage) / 100), 0)
-
-                if eta_seconds < 60:
-                    eta_formatted = f"{eta_seconds}s"
-                elif eta_seconds < 3600:
-                    eta_formatted = f"{eta_seconds // 60}m {eta_seconds % 60}s"
-                else:
-                    eta_formatted = f"{eta_seconds // 3600}h {(eta_seconds % 3600) // 60}m"
-
-            elif status == "completed":
+            if status == "completed":
                 eta_seconds = 0
                 eta_formatted = "Completed"
-            else:
+            elif status == "in_progress":
+                if overall_progress_percentage > 0:
+                    remaining_percentage = 100 - overall_progress_percentage
+                    eta_seconds = max(int((baseline_total_time * remaining_percentage) / 100), 0)
+
+                    if eta_seconds < 60:
+                        eta_formatted = f"{eta_seconds}s"
+                    elif eta_seconds < 3600:
+                        eta_formatted = f"{eta_seconds // 60}m {eta_seconds % 60}s"
+                    else:
+                        eta_formatted = f"{eta_seconds // 3600}h {(eta_seconds % 3600) // 60}m"
+                else:
+                    eta_formatted = "Calculating..."
+            else:  # not_started
                 eta_seconds = baseline_total_time
                 eta_formatted = "Not started yet"
 
@@ -377,18 +399,34 @@ class GetIngestionProgress:
             graph_components = []
 
             # Add Nodes component
+            # Determine node status: not_started (0), in_progress (0 < count < expected), or completed (count >= expected)
+            if nodes_complete:
+                node_status = "completed"
+            elif node_count > 0:
+                node_status = "in_progress"
+            else:
+                node_status = "not_started"
+
             graph_components.append({
                 "component": "Nodes",
-                "status": "completed" if nodes_complete else "in_progress",
+                "status": node_status,
                 "current_count": node_count,
                 "required_count": expected_nodes,
                 "progress_percentage": node_progress
             })
 
             # Add Relationships component
+            # Determine relationship status: not_started (0), in_progress (0 < count < expected), or completed (count >= expected)
+            if rels_complete:
+                rel_status = "completed"
+            elif rel_count > 0:
+                rel_status = "in_progress"
+            else:
+                rel_status = "not_started"
+
             graph_components.append({
                 "component": "Relationships",
-                "status": "completed" if rels_complete else "in_progress",
+                "status": rel_status,
                 "current_count": rel_count,
                 "required_count": expected_rels,
                 "progress_percentage": rel_progress
