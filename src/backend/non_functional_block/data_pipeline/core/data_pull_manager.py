@@ -54,7 +54,7 @@ class DataPullManager():
                 # Initialize an empty DataFrame with column names
                 columns = metadata_column.append('id')#['short_description', 'titles', 'circular_number', 'date','pdf_link','html_link',"id"]
                 df_existing = pd.DataFrame(columns=columns)
-            for i in tqdm(range(len(df_to_process)), desc="Updating new data"): 
+            for i in tqdm(range(len(df_to_process)), desc="Updating new data in csv"): 
                 doc_id = None
                 df_row = df_to_process.iloc[i:i+1].reset_index(drop=True)
                 df_row_dict = df_row.to_dict(orient='records')[0] 
