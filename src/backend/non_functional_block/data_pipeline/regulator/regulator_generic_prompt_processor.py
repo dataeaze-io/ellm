@@ -27,13 +27,13 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = get_section_extractor_handler(config=config, generator=self.generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
+        self.master_parser = get_section_extractor_handler(config=self.config, generator=self.generator, connector=self.connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
         self.checklist_processor = ChecklistProcessor(
-            generator=generator,
+            generator=self.generator,
             system_prompt=self.prompts["textdb"]["system_prompt"],
-            config=config,
+            config=self.config,
         )
-        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
+        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=self.generator)
 
     def _get_text_prompt(self, prompt_name):
         if prompt_name in self.prompts["textdb"]:
