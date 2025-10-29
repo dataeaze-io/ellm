@@ -6,7 +6,7 @@ from src.backend.utils.get_regulators import get_regulators
 from src.backend.utils.db_ingestion_status import handle_textdb_failure
 
 from dynaconf import Dynaconf
-from langchain.retrievers.document_compressors import LLMChainFilter
+from langchain_classic.retrievers.document_compressors.chain_filter import LLMChainFilter
 
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger

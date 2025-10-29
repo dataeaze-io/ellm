@@ -14,42 +14,39 @@ else
     exit 1
 fi
 
-# --- Use variables from config or set defaults if missing ---
-SERVICE_NAME="${WEBAPP_SERVICE_NAME:-complieaze_webapp}"
-USER="${WEBAPP_USER:-azureuser}"
-HOME_DIR="${AZURE_HOME:-/home/${USER}}"
-WRAPPER="${WEBAPP_WRAPPER_SCRIPT:-${HOME_DIR}/scripts/start_ellm.sh}"
+# --- Use centralized paths and vars ---
+SERVICE_NAME="${WEBAPP_SERVICE_NAME}"
+USER="${WEBAPP_USER}"
+HOME_DIR="${AZURE_HOME}"
+WRAPPER="${WEBAPP_WRAPPER_SCRIPT}"
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 
-# 1) Write the wrapper script with absolute paths
-cat > "${WRAPPER}" <<'EOF'
+# 1) Write the wrapper script
+echo "📝 Creating wrapper script at $WRAPPER..."
+cat > "${WRAPPER}" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ✅ Set HOME explicitly for systemd non-login shell
-export HOME="/home/azureuser"
+export HOME="${HOME_DIR}"
+source "${VENV_PATH}/bin/activate"
+export PATH="${HOME_DIR}/.local/bin:\$PATH"
 
-# ✅ Activate the virtual environment
-source "${HOME}/.venv/bin/activate"
+# Install or upgrade your wheel
+uv pip install --break-system-packages --upgrade "${DIST_DIR}"/*.whl
 
-# ✅ Ensure uv is in PATH
-export PATH="${HOME}/.local/bin:${PATH}"
-
-# ✅ Install or upgrade your wheel (scripts/dist path)
-uv pip install --break-system-packages --upgrade "${HOME}/scripts/dist/"*.whl
-
-# ✅ Run the app
+# Run the webapp CLI entrypoint
 exec complieaze_webapp
 EOF
 
-# 2) Make the wrapper executable and set ownership
-chown "${USER}:${USER}" "${WRAPPER}"
+# 2) Make the wrapper executable and assign correct ownership
 chmod 755 "${WRAPPER}"
+chown "${USER}:${USER}" "${WRAPPER}"
 
-# 3) Write the systemd service unit file
+# 3) Write the systemd service file
+echo "📝 Creating systemd service file at $SERVICE_FILE..."
 cat > "${SERVICE_FILE}" <<EOF
 [Unit]
-Description=Complieaze (complieaze_webapp) Web Application
+Description=Complieaze Web Application Service
 After=network.target
 
 [Service]
@@ -57,25 +54,25 @@ Type=simple
 User=${USER}
 WorkingDirectory=${HOME_DIR}
 Environment=HOME=${HOME_DIR}
-Environment=PATH=${HOME_DIR}/.venv/bin:${HOME_DIR}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PATH=${VENV_PATH}/bin:${HOME_DIR}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=${WRAPPER}
 Restart=always
 StandardOutput=journal
 StandardError=journal
+SyslogIdentifier=complieaze-webapp
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# 4) Fix ownership of critical directories
-echo "🔧 Fixing venv & dist permissions..."
-chown -R "${USER}:${USER}" "${VENV_PATH}"
-chown -R "${USER}:${USER}" "${DIST_DIR}"
-echo "✅ Permissions corrected."
+# 4) Fix ownership for required paths
+echo "🔧 Fixing permissions..."
+chown -R "${USER}:${USER}" "${VENV_PATH}" "${DIST_DIR}"
 
-# 5) Reload systemd, enable & restart service
+# 5) Reload systemd and start the service
+echo "🔁 Reloading systemd and restarting service..."
 systemctl daemon-reload
 systemctl enable "${SERVICE_NAME}.service"
 systemctl restart "${SERVICE_NAME}.service"
 
-echo "✅ Service ${SERVICE_NAME} restarted. Check with: sudo systemctl status ${SERVICE_NAME}.service"
+echo "✅ Service '${SERVICE_NAME}' setup complete. Use: sudo systemctl status ${SERVICE_NAME}.service"

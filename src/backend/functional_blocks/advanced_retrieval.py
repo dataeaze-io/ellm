@@ -1,5 +1,5 @@
 
-from langchain.docstore.document import Document
+from langchain_core.documents import Document
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 
 import boto3
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
