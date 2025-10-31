@@ -141,13 +141,28 @@ sudo -u "$WEBAPP_USER" bash -c "crontab -l 2>/dev/null | grep -v 'complieaze_dat
 
 for index in "${!REGULATORS[@]}"; do
     reg="${REGULATORS[$index]}"
-    hour=$(( (CRON_START_HOUR + index * 2) % 24 ))
+    # hour=$(( (CRON_START_HOUR + index * 2) % 24 ))
+    minute=0
+    hour=$(( ($CRON_START_HOUR + index * 2) % 24 ))
     REG_CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
 
-    CRON_ENTRY="0 $hour * * * export PATH=$AZURE_HOME/.local/bin:\$PATH && cd $SCRIPTS_PATH && source $VENV_PATH/bin/activate && complieaze_data_ingestion -c $REG_CONFIG_FILE -t pull_and_ingest"
+    CRON_ENTRY="$minute $hour * * * bash -c 'LOG_DIR=\"$AZURE_HOME/logs\"; \
+mkdir -p \"\$LOG_DIR\"; \
+LOG_FILE=\"\$LOG_DIR/${reg,,}_pipeline_\$(date +\\%Y\\%m\\%d).log\"; \
+echo \"==== \$(date) ====\" >> \"\$LOG_FILE\" 2>&1; \
+export PATH=$AZURE_HOME/.local/bin:\$PATH; \
+cd $SCRIPTS_PATH || exit; \
+echo \"PWD: \$(pwd)\" >> \"\$LOG_FILE\" 2>&1; \
+echo \"Activating venv...\" >> \"\$LOG_FILE\" 2>&1; \
+source $VENV_PATH/bin/activate; \
+which python >> \"\$LOG_FILE\" 2>&1; \
+echo \"Running ingestion for ${reg,,}...\" >> \"\$LOG_FILE\" 2>&1; \
+$VENV_PATH/bin/complieaze_data_ingestion -c $REG_CONFIG_FILE -t pull_and_ingest >> \"\$LOG_FILE\" 2>&1; \
+echo \"Completed at \$(date)\" >> \"\$LOG_FILE\" 2>&1'"
 
-    sudo -u "$WEBAPP_USER" bash -c "echo '$CRON_ENTRY' >> '$CRON_TEMP'"
-    echo "✅ Added cron for $reg: 0 $hour * * *" | tee -a "$CURRENT_LOG_FILE"
+    # sudo -u "$WEBAPP_USER" bash -c "echo '$CRON_ENTRY' >> '$CRON_TEMP'"
+    printf "%s\n" "$CRON_ENTRY" | sudo -u "$WEBAPP_USER" tee -a "$CRON_TEMP" > /dev/null
+    echo "✅ Added cron for $reg: 1 $hour * * *" | tee -a "$CURRENT_LOG_FILE"
 done
 
 if sudo -u "$WEBAPP_USER" crontab "$CRON_TEMP"; then
