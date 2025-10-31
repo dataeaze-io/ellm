@@ -109,15 +109,14 @@ setup_cron_jobs() {
 
     for index in "${!REGULATORS[@]}"; do
         reg="${REGULATORS[$index]}"
-        minute=0
         hour=$(( ($CRON_START_HOUR + index * 2) % 24 ))
         REG_CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
         RUN_SCRIPT="$SCRIPTS_PATH/incremental_data_ingestion.sh"
 
-        CRON_ENTRY="$minute $hour * * * bash $RUN_SCRIPT ${reg,,} $REG_CONFIG_FILE"
+        CRON_ENTRY="0 $hour * * * bash $RUN_SCRIPT ${reg,,} $REG_CONFIG_FILE"
 
         printf "%s\n" "$CRON_ENTRY" | sudo -u "$WEBAPP_USER" tee -a "$CRON_TEMP" > /dev/null
-        log "✅ Added cron for $reg: $minute $hour * * *"
+        log "✅ Added cron for $reg: 0 $hour * * *"
         log "   ↳ Uses: $RUN_SCRIPT ${reg,,} $REG_CONFIG_FILE"
     done
 
