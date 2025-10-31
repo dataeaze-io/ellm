@@ -10,57 +10,132 @@ from dynaconf import Dynaconf
 
 metadata_query = """SELECT * FROM docmeta order by id LIMIT :limit OFFSET :offset;"""
 search_by_type_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
-     WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
+     WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
-WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%'
 AND regulator IN ({regulator})
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END,
+        'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
-    """
+"""
+
 search_by_topic_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'topic' ILIKE '%{topic}%' AND meta->>'doc_type'='document') AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
-WHERE meta->>'topic' ILIKE '%{topic}%' 
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
+WHERE meta->>'topic' ILIKE '%{topic}%'
+AND regulator IN ({regulator})
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END,
+        'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
-    """
+"""
+
 search_by_title_query = """
-                SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'subject' ILIKE '%%{title}%%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'subject' ILIKE '%%{title}%%'
 AND regulator IN ({regulator})
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END, 
+        'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
-            """
+"""
+
 all_documents = """
     SELECT 
-    (SELECT COUNT(*) FROM docmeta WHERE meta->>'subject' IS NOT NULL AND meta->>'doc_type'='document' AND regulator IN ({regulator})) AS total_count,
+    (SELECT COUNT(*) 
+     FROM docmeta 
+     WHERE meta->>'subject' IS NOT NULL 
+       AND meta->>'doc_type'='document' 
+       AND regulator IN ({regulator})) AS total_count,
     id, 
     regulator, 
     jsonb_build_object(                                             
        'table_circular_number', meta->>'table_circular_number',
        'circular_number', meta->>'circular_number',                                                            
        'subject', meta->>'subject',
-       'date', meta->>'date',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
        'regulator_document_type', meta->>'regulator_document_type',
        'status', meta->>'status',
        'document_uploader', meta->>'document_uploader',
@@ -68,9 +143,21 @@ all_documents = """
    ) AS meta    
 FROM docmeta                                                                   
 WHERE meta->>'subject' IS NOT NULL
-AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset;
-    """
+AND regulator IN ({regulator})
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END, 
+        'DD-MM-YYYY'
+    ) DESC 
+LIMIT :limit OFFSET :offset;
+"""
+
+
+
+
 
 search_date_circular_number = """WITH circular_query AS (
     SELECT *
@@ -82,14 +169,12 @@ time_range_query AS (
     SELECT *
     FROM docmeta
     WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+      to_date(
+          CASE 
+              WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+              ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+          END, 'DD-MM-YYYY'
+      ) BETWEEN to_date('{from_date}', 'DD-MM-YYYY') AND to_date('{to_date}', 'DD-MM-YYYY')
       AND regulator IN ({regulator})
 )
 SELECT 
@@ -97,13 +182,31 @@ SELECT
      FROM circular_query cq
      INNER JOIN time_range_query tq
      ON cq.id = tq.id) AS total_count,
-    cq.*
+    cq.id,
+    cq.regulator,
+    jsonb_build_object(
+        'table_circular_number', cq.meta->>'table_circular_number',
+        'circular_number', cq.meta->>'circular_number',
+        'subject', cq.meta->>'subject',
+        'date',
+            CASE 
+                WHEN (cq.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN cq.meta->>'date'
+                ELSE TO_CHAR(cq.created_at, 'DD-MM-YYYY')
+            END
+    ) AS meta
 FROM circular_query cq
 INNER JOIN time_range_query tq
 ON cq.id = tq.id
-ORDER BY TO_DATE(cq.meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (cq.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN cq.meta->>'date'
+            ELSE TO_CHAR(cq.created_at, 'DD-MM-YYYY')
+        END, 'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
 """
+
 search_by_circular_query = """
 SELECT         
     (SELECT COUNT(*) 
@@ -111,53 +214,129 @@ SELECT
      WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' 
-AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' order by TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset"""
+AND regulator IN ({regulator})
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END, 
+        'DD-MM-YYYY'
+    ) DESC 
+LIMIT :limit OFFSET :offset;
+"""
 
-search_in_time_range_query = """SELECT 
+
+search_in_time_range_query = """
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta
      WHERE 
-       CASE
-         WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-           to_date(meta->>'date', 'DD-MM-YYYY')
-         ELSE
-           NULL
-       END IS NOT NULL
-       AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-       AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+       to_date(
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+                   THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END, 'DD-MM-YYYY'
+       ) BETWEEN to_date('{from_date}', 'DD-MM-YYYY')
+             AND to_date('{to_date}', 'DD-MM-YYYY')
        AND meta->>'doc_type'='document'
-       AND regulator IN ({regulator})) AS total_count,
-    *
+       AND regulator IN ({regulator})
+    ) AS total_count,
+    id,
+    regulator,
+    jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+                   THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+    ) AS meta
 FROM docmeta
-WHERE
-  CASE
-    WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-      to_date(meta->>'date', 'DD-MM-YYYY')
-    ELSE
-      NULL
-  END IS NOT NULL
-  AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-  AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+WHERE 
+  to_date(
+      CASE 
+          WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+              THEN meta->>'date'
+          ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+      END, 'DD-MM-YYYY'
+  ) BETWEEN to_date('{from_date}', 'DD-MM-YYYY')
+        AND to_date('{to_date}', 'DD-MM-YYYY')
   AND regulator IN ({regulator})
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+  AND meta->>'doc_type'='document'
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+                THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END, 'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
 """
+
+
 search_by_context_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'id' IN ({ids}) 
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',
+       'subject', meta->>'subject',
+       'date', 
+           CASE 
+               WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+                   THEN meta->>'date'
+               ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+           END,
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'id' IN ({ids}) 
 AND regulator IN ({regulator})
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$'
+                THEN meta->>'date'
+            ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+        END, 'DD-MM-YYYY'
+    ) DESC 
 LIMIT :limit OFFSET :offset;
 """
 
@@ -165,14 +344,12 @@ search_context_date = """WITH time_range_query AS (
     SELECT id
     FROM docmeta
     WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+      to_date(
+          CASE 
+              WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+              ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+          END, 'DD-MM-YYYY'
+      ) BETWEEN to_date('{from_date}', 'DD-MM-YYYY') AND to_date('{to_date}', 'DD-MM-YYYY')
       AND regulator IN ({regulator})
 ),
 context_query AS (
@@ -186,29 +363,46 @@ SELECT
      FROM time_range_query trq
      INNER JOIN context_query cq
      ON trq.id = cq.id) AS total_count,
-    dm.*
+    dm.id,
+    dm.regulator,
+    jsonb_build_object(
+        'id', dm.meta->>'id',
+        'subject', dm.meta->>'subject',
+        'date',
+            CASE 
+                WHEN (dm.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN dm.meta->>'date'
+                ELSE TO_CHAR(dm.created_at, 'DD-MM-YYYY')
+            END,
+        'regulator_document_type', dm.meta->>'regulator_document_type',
+        'circular_number', dm.meta->>'circular_number'
+    ) AS meta
 FROM docmeta dm
 INNER JOIN time_range_query trq
 ON dm.id = trq.id
 INNER JOIN context_query cq
 ON dm.id = cq.id
 WHERE regulator IN ({regulator})
-ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (dm.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN dm.meta->>'date'
+            ELSE TO_CHAR(dm.created_at, 'DD-MM-YYYY')
+        END, 'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
 """
+
 
 search_title_date = """WITH time_range_query AS (
     SELECT id
     FROM docmeta
     WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+      to_date(
+          CASE 
+              WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN meta->>'date'
+              ELSE TO_CHAR(created_at, 'DD-MM-YYYY')
+          END, 'DD-MM-YYYY'
+      ) BETWEEN to_date('{from_date}', 'DD-MM-YYYY') AND to_date('{to_date}', 'DD-MM-YYYY')
       AND regulator IN ({regulator})
 ),
 title_query AS (
@@ -222,16 +416,32 @@ SELECT
      FROM time_range_query trq
      INNER JOIN title_query tq
      ON trq.id = tq.id) AS total_count,
-    dm.*
+    dm.id,
+    dm.regulator,
+    jsonb_build_object(
+        'subject', dm.meta->>'subject',
+        'date',
+            CASE 
+                WHEN (dm.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN dm.meta->>'date'
+                ELSE TO_CHAR(dm.created_at, 'DD-MM-YYYY')
+            END
+    ) AS meta
 FROM docmeta dm
 INNER JOIN time_range_query trq
 ON dm.id = trq.id
 INNER JOIN title_query tq
 ON dm.id = tq.id
 WHERE regulator IN ({regulator})
-ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY 
+    TO_DATE(
+        CASE 
+            WHEN (dm.meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN dm.meta->>'date'
+            ELSE TO_CHAR(dm.created_at, 'DD-MM-YYYY')
+        END, 'DD-MM-YYYY'
+    ) DESC
 LIMIT :limit OFFSET :offset;
 """
+
 
 upload_status_query = """
     SELECT * FROM docupload ORDER BY sr_no DESC limit 10;
