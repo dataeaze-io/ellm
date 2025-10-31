@@ -1706,6 +1706,10 @@ const fetchQuestions = async () => {
   }
 };
   
+useEffect(() => {
+  // Fetch questions for auto-suggestions on initial load
+  fetchQuestions();
+}, []);
  
   const handleSpellSuggestionClick = (suggestion) => {
     const words = inputText.split(/\s+/);
