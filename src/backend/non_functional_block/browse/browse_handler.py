@@ -30,7 +30,7 @@ SELECT
    ) AS meta
 FROM docmeta
 WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%'
-AND regulator IN ({regulator})
+AND regulator IN ({regulator}) AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -55,6 +55,7 @@ SELECT
 FROM docmeta
 WHERE meta->>'topic' ILIKE '%{topic}%'
 AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -81,6 +82,7 @@ SELECT
 FROM docmeta
 WHERE meta->>'subject' ILIKE '%%{title}%%'
 AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -107,6 +109,7 @@ SELECT
 FROM docmeta                                                                   
 WHERE meta->>'subject' IS NOT NULL
 AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -117,6 +120,7 @@ WITH circular_query AS (
     FROM docmeta
     WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'
     AND regulator IN ({regulator})
+    AND meta->>'doc_type'='document'
 ),
 time_range_query AS (
     SELECT *
@@ -168,6 +172,7 @@ SELECT
 FROM docmeta
 WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' 
 AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -227,6 +232,7 @@ SELECT
 FROM docmeta
 WHERE meta->>'id' IN ({ids}) 
 AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -266,6 +272,7 @@ ON dm.id = trq.id
 INNER JOIN context_query cq
 ON dm.id = cq.id
 WHERE regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(dm.meta, dm.created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
@@ -302,6 +309,7 @@ ON dm.id = trq.id
 INNER JOIN title_query tq
 ON dm.id = tq.id
 WHERE regulator IN ({regulator})
+AND meta->>'doc_type'='document'
 ORDER BY get_document_date(dm.meta, dm.created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
