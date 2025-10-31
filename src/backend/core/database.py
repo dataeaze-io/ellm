@@ -340,6 +340,7 @@ class CompliDataBase(DzTextDB):
         self.ensure_meta_is_jsonb(engine=self.engine,table_name="docmeta",column_name="meta")
         self.insert_default_token_limit_config()
         self.insert_default_data_ingestion_status()
+        self.create_date_function()
 
         try:
             self.ensure_docmeta_indexes(self.engine)
@@ -1082,3 +1083,36 @@ class CompliDataBase(DzTextDB):
         except Exception as e:
             logger.error(f"Error updating user state: {str(e)}")
             return {"error": f"Exception occurred while updating user state: {str(e)}"}
+        
+    
+    def create_date_function(self):
+        """
+        Creates the get_document_date PostgreSQL function if it doesn't exist.
+        This function safely handles date parsing from JSONB metadata.
+        """
+        create_function_sql = """
+        -- Drop existing function if it exists
+        DROP FUNCTION IF EXISTS get_document_date(jsonb, timestamp);
+        
+        -- Create the function
+        CREATE OR REPLACE FUNCTION get_document_date(meta jsonb, created_at timestamp)
+        RETURNS date AS $$
+        BEGIN
+            RETURN COALESCE(
+                TO_DATE(meta->>'date', 'DD-MM-YYYY'),
+                DATE(created_at)
+            );
+        EXCEPTION WHEN OTHERS THEN
+            RETURN DATE(created_at);
+        END;
+        $$ LANGUAGE plpgsql IMMUTABLE;
+        """
+        
+        try:
+            with self.engine.begin() as conn:
+                conn.execute(text(create_function_sql))
+            logging.info("✅ Successfully created get_document_date function")
+            print("✅ get_document_date function created successfully", flush=True)
+        except Exception as e:
+            logging.error(f"🚨 Error creating get_document_date function: {e}")
+            print(f"🚨 Error creating get_document_date function: {e}", flush=True)

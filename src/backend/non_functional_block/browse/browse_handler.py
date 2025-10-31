@@ -10,57 +10,97 @@ from dynaconf import Dynaconf
 
 metadata_query = """SELECT * FROM docmeta order by id LIMIT :limit OFFSET :offset;"""
 search_by_type_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
-     WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
+     WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
-WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-AND regulator IN ({regulator})
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%'
+AND regulator IN ({regulator}) AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
-    """
+"""
+
 search_by_topic_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'topic' ILIKE '%{topic}%' AND meta->>'doc_type'='document') AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
-WHERE meta->>'topic' ILIKE '%{topic}%' 
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
+WHERE meta->>'topic' ILIKE '%{topic}%'
+AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
-    """
+"""
+
 search_by_title_query = """
-                SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'subject' ILIKE '%%{title}%%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'subject' ILIKE '%%{title}%%'
 AND regulator IN ({regulator})
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
-            """
+"""
+
 all_documents = """
-    SELECT 
-    (SELECT COUNT(*) FROM docmeta WHERE meta->>'subject' IS NOT NULL AND meta->>'doc_type'='document' AND regulator IN ({regulator})) AS total_count,
+SELECT 
+    (SELECT COUNT(*) 
+     FROM docmeta 
+     WHERE meta->>'subject' IS NOT NULL 
+       AND meta->>'doc_type'='document' 
+       AND regulator IN ({regulator})) AS total_count,
     id, 
     regulator, 
     jsonb_build_object(                                             
        'table_circular_number', meta->>'table_circular_number',
        'circular_number', meta->>'circular_number',                                                            
        'subject', meta->>'subject',
-       'date', meta->>'date',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
        'regulator_document_type', meta->>'regulator_document_type',
        'status', meta->>'status',
        'document_uploader', meta->>'document_uploader',
@@ -68,42 +108,48 @@ all_documents = """
    ) AS meta    
 FROM docmeta                                                                   
 WHERE meta->>'subject' IS NOT NULL
-AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset;
-    """
+AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
+LIMIT :limit OFFSET :offset;
+"""
 
-search_date_circular_number = """WITH circular_query AS (
+search_date_circular_number = """
+WITH circular_query AS (
     SELECT *
     FROM docmeta
     WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'
     AND regulator IN ({regulator})
+    AND meta->>'doc_type'='document'
 ),
 time_range_query AS (
     SELECT *
     FROM docmeta
-    WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
-      AND regulator IN ({regulator})
+    WHERE get_document_date(meta, created_at) 
+          BETWEEN TO_DATE('{from_date}', 'DD-MM-YYYY') 
+          AND TO_DATE('{to_date}', 'DD-MM-YYYY')
+    AND regulator IN ({regulator})
 )
 SELECT 
     (SELECT COUNT(*) 
      FROM circular_query cq
      INNER JOIN time_range_query tq
      ON cq.id = tq.id) AS total_count,
-    cq.*
+    cq.id,
+    cq.regulator,
+    jsonb_build_object(
+        'table_circular_number', cq.meta->>'table_circular_number',
+        'circular_number', cq.meta->>'circular_number',
+        'subject', cq.meta->>'subject',
+        'date', TO_CHAR(get_document_date(cq.meta, cq.created_at), 'DD-MM-YYYY')
+    ) AS meta
 FROM circular_query cq
 INNER JOIN time_range_query tq
 ON cq.id = tq.id
-ORDER BY TO_DATE(cq.meta->>'date', 'DD-MM-YYYY') DESC
+ORDER BY get_document_date(cq.meta, cq.created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
+
 search_by_circular_query = """
 SELECT         
     (SELECT COUNT(*) 
@@ -111,69 +157,94 @@ SELECT
      WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(                                             
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' 
-AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' order by TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset"""
-
-search_in_time_range_query = """SELECT 
-    (SELECT COUNT(*) 
-     FROM docmeta
-     WHERE 
-       CASE
-         WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-           to_date(meta->>'date', 'DD-MM-YYYY')
-         ELSE
-           NULL
-       END IS NOT NULL
-       AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-       AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
-       AND meta->>'doc_type'='document'
-       AND regulator IN ({regulator})) AS total_count,
-    *
-FROM docmeta
-WHERE
-  CASE
-    WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-      to_date(meta->>'date', 'DD-MM-YYYY')
-    ELSE
-      NULL
-  END IS NOT NULL
-  AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-  AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
-  AND regulator IN ({regulator})
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
+AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
+
+search_in_time_range_query = """
+SELECT 
+    (SELECT COUNT(*) 
+     FROM docmeta
+     WHERE get_document_date(meta, created_at) 
+           BETWEEN TO_DATE('{from_date}', 'DD-MM-YYYY')
+           AND TO_DATE('{to_date}', 'DD-MM-YYYY')
+     AND meta->>'doc_type'='document'
+     AND regulator IN ({regulator})
+    ) AS total_count,
+    id,
+    regulator,
+    jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',                                                            
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+    ) AS meta
+FROM docmeta
+WHERE get_document_date(meta, created_at) 
+      BETWEEN TO_DATE('{from_date}', 'DD-MM-YYYY')
+      AND TO_DATE('{to_date}', 'DD-MM-YYYY')
+AND regulator IN ({regulator})
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
+LIMIT :limit OFFSET :offset;
+"""
+
+
 search_by_context_query = """
-    SELECT 
+SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'id' IN ({ids}) 
      AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
-    *
+    id,
+    regulator,
+    jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',
+       'subject', meta->>'subject',
+       'date', TO_CHAR(get_document_date(meta, created_at), 'DD-MM-YYYY'),
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta
 FROM docmeta
 WHERE meta->>'id' IN ({ids}) 
 AND regulator IN ({regulator})
-AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
-ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(meta, created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
 
-search_context_date = """WITH time_range_query AS (
+search_context_date = """
+WITH time_range_query AS (
     SELECT id
     FROM docmeta
-    WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
-      AND regulator IN ({regulator})
+    WHERE get_document_date(meta, created_at) 
+          BETWEEN TO_DATE('{from_date}', 'DD-MM-YYYY') 
+          AND TO_DATE('{to_date}', 'DD-MM-YYYY')
+    AND regulator IN ({regulator})
 ),
 context_query AS (
     SELECT id
@@ -186,30 +257,34 @@ SELECT
      FROM time_range_query trq
      INNER JOIN context_query cq
      ON trq.id = cq.id) AS total_count,
-    dm.*
+    dm.id,
+    dm.regulator,
+    jsonb_build_object(
+        'id', dm.meta->>'id',
+        'subject', dm.meta->>'subject',
+        'date', TO_CHAR(get_document_date(dm.meta, dm.created_at), 'DD-MM-YYYY'),
+        'regulator_document_type', dm.meta->>'regulator_document_type',
+        'circular_number', dm.meta->>'circular_number'
+    ) AS meta
 FROM docmeta dm
 INNER JOIN time_range_query trq
 ON dm.id = trq.id
 INNER JOIN context_query cq
 ON dm.id = cq.id
 WHERE regulator IN ({regulator})
-ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(dm.meta, dm.created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
 
-search_title_date = """WITH time_range_query AS (
+search_title_date = """
+WITH time_range_query AS (
     SELECT id
     FROM docmeta
-    WHERE 
-      CASE
-        WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN
-          to_date(meta->>'date', 'DD-MM-YYYY')
-        ELSE
-          NULL
-      END IS NOT NULL
-      AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-      AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
-      AND regulator IN ({regulator})
+    WHERE get_document_date(meta, created_at) 
+          BETWEEN TO_DATE('{from_date}', 'DD-MM-YYYY') 
+          AND TO_DATE('{to_date}', 'DD-MM-YYYY')
+    AND regulator IN ({regulator})
 ),
 title_query AS (
     SELECT id
@@ -222,20 +297,27 @@ SELECT
      FROM time_range_query trq
      INNER JOIN title_query tq
      ON trq.id = tq.id) AS total_count,
-    dm.*
+    dm.id,
+    dm.regulator,
+    jsonb_build_object(
+        'subject', dm.meta->>'subject',
+        'date', TO_CHAR(get_document_date(dm.meta, dm.created_at), 'DD-MM-YYYY')
+    ) AS meta
 FROM docmeta dm
 INNER JOIN time_range_query trq
 ON dm.id = trq.id
 INNER JOIN title_query tq
 ON dm.id = tq.id
 WHERE regulator IN ({regulator})
-ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
+AND meta->>'doc_type'='document'
+ORDER BY get_document_date(dm.meta, dm.created_at) DESC
 LIMIT :limit OFFSET :offset;
 """
 
+
 upload_status_query = """
-    SELECT * FROM docupload ORDER BY sr_no DESC limit 10;
-    """
+SELECT * FROM docupload ORDER BY sr_no DESC limit 10;
+"""
 
 class LLMDocumentBrowseHandler:
     """Class for handling Browse Documents."""
@@ -356,11 +438,11 @@ class LLMDocumentBrowseHandler:
             query = search_date_circular_number.format(circular_number=circular_number,from_date=from_date, to_date=to_date, regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query=query)
+            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
-            error_message = f"An error occurred during search by date and title: {e}"
+            error_message = f"An error occurred during search by date and circular number: {e}"
             raise Exception(error_message) from e
 
     def search_by_date_title(self, data,title, from_date, to_date,regulator):
@@ -384,7 +466,7 @@ class LLMDocumentBrowseHandler:
             query = search_title_date.format(title=title,from_date=from_date, to_date=to_date, regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query=query)
+            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
@@ -410,7 +492,7 @@ class LLMDocumentBrowseHandler:
             query = search_by_title_query.format(title=title, regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query=query)
+            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
@@ -437,7 +519,7 @@ class LLMDocumentBrowseHandler:
             query = search_by_circular_query.format(circular_number=circular_number, regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query=query)
+            results = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
@@ -448,8 +530,8 @@ class LLMDocumentBrowseHandler:
 
         Parameters
         ----------
-        - from_date (str): The start time of the time range.
-        - to_date (str): The end time of the time range.
+        - from_date (str): The start time of the time range in DD-MM-YYYY format.
+        - to_date (str): The end time of the time range in DD-MM-YYYY format.
 
         Returns
         -------
@@ -460,7 +542,7 @@ class LLMDocumentBrowseHandler:
             query = search_in_time_range_query.format(from_date=from_date, to_date=to_date, regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
+            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             return [dict(row) for row in result]
         except Exception as e:
             error_message = f"An error occurred during the time range search:{e}"
@@ -487,7 +569,7 @@ class LLMDocumentBrowseHandler:
             result = self.vector_db.query_similarity_search_with_score(
                 search_string, k=50, browse = True)
             serialized_result = []
-            id_counts = {}  # Changed from tuple to dictionary
+            id_counts = {}
 
             for document, score in result:
                 serialized_document = {
@@ -496,7 +578,7 @@ class LLMDocumentBrowseHandler:
                 }
                 serialized_result.append(serialized_document)
                 doc_id = document.metadata["id"].split("-")[0]
-                id_counts[doc_id] = id_counts.get(doc_id, 0) + 1  # Now this line will work
+                id_counts[doc_id] = id_counts.get(doc_id, 0) + 1
 
             processed_ids = set()
             unique_ids = []
@@ -514,7 +596,7 @@ class LLMDocumentBrowseHandler:
                 regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
+            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             return [dict(row) for row in result]
 
         except Exception as e:
@@ -574,7 +656,7 @@ class LLMDocumentBrowseHandler:
                 regulator=regulator)
             page_number = data["currentPage"]
             page_size = data["pageSize"]
-            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
+            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
             return [dict(row) for row in result]
 
         except Exception as e:
@@ -598,7 +680,7 @@ class LLMDocumentBrowseHandler:
         query = all_documents.format(regulator=str(regulator))
         page_number = data["currentPage"]
         page_size = data["pageSize"]
-        result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
+        result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
         status_dict = self.get_upload_status()
         # return [dict(row) for row in result]
 
