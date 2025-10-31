@@ -957,19 +957,30 @@ class DZCompliEazeChatBot(DzChatBot):
                         NULLIF(d.meta->>'circular_number', 'NA'),
                         d.meta->>'subject'
                     ) AS circular_name,
-                    d.meta->>'date' AS date
+                    CASE
+                        WHEN d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                            THEN d.meta->>'date'
+                        ELSE TO_CHAR(d.created_at, 'DD-MM-YYYY')
+                    END AS date
                 FROM docmeta d
                 WHERE regulator IN :regulators
-                AND d.meta->>'date' IS NOT NULL
-                AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
                 AND (
                     (d.meta->>'table_circular_number' IS NOT NULL AND d.meta->>'table_circular_number' != 'NA')
                     OR (d.meta->>'circular_number' IS NOT NULL AND d.meta->>'circular_number' != 'NA')
                     OR d.meta->>'subject' IS NOT NULL
                 )
-                ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                ORDER BY 
+                    TO_DATE(
+                        CASE
+                            WHEN d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                                THEN d.meta->>'date'
+                            ELSE TO_CHAR(d.created_at, 'DD-MM-YYYY')
+                        END,
+                        'DD-MM-YYYY'
+                    ) DESC
                 LIMIT 1
             """
+
             
             try:
                 latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
@@ -978,14 +989,31 @@ class DZCompliEazeChatBot(DzChatBot):
                 logger.warning(f"pg_input_is_valid query failed, falling back to regex only: {date_error}")
                 fallback_query = """
                     SELECT 
-                        d.meta->>'table_circular_number' AS table_circular_number,
-                        d.meta->>'date' AS date
+                        COALESCE(
+                            NULLIF(d.meta->>'table_circular_number', 'NA'),
+                            NULLIF(d.meta->>'circular_number', 'NA'),
+                            d.meta->>'subject'
+                        ) AS circular_name,
+                        CASE
+                            WHEN d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                                THEN d.meta->>'date'
+                            ELSE TO_CHAR(d.created_at, 'DD-MM-YYYY')
+                        END AS date
                     FROM docmeta d
-                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                    AND regulator IN :regulators
-                    AND d.meta->>'date' IS NOT NULL
-                    AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
-                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                    WHERE regulator IN :regulators
+                    AND (
+                        d.meta->>'table_circular_number' IS NOT NULL 
+                        OR d.meta->>'circular_number' IS NOT NULL
+                    )
+                    ORDER BY 
+                        TO_DATE(
+                            CASE
+                                WHEN d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                                    THEN d.meta->>'date'
+                                ELSE TO_CHAR(d.created_at, 'DD-MM-YYYY')
+                            END,
+                            'DD-MM-YYYY'
+                        ) DESC
                     LIMIT 1
                 """
                 try:
@@ -994,15 +1022,21 @@ class DZCompliEazeChatBot(DzChatBot):
                     logger.error(f"Both pg_input_is_valid and regex fallback failed: {fallback_error}")
                     # Final fallback - no date ordering
                     simple_fallback_query = """
-                        SELECT 
-                            d.meta->>'table_circular_number' AS table_circular_number,
-                            d.meta->>'date' AS date
-                        FROM docmeta d
-                        WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                        AND regulator IN :regulators
-                        AND d.meta->>'date' IS NOT NULL
-                        LIMIT 1
-                    """
+                    SELECT 
+                        COALESCE(
+                            NULLIF(d.meta->>'table_circular_number', 'NA'),
+                            NULLIF(d.meta->>'circular_number', 'NA'),
+                            d.meta->>'subject'
+                        ) AS circular_name,
+                        CASE
+                            WHEN d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                                THEN d.meta->>'date'
+                            ELSE TO_CHAR(d.created_at, 'DD-MM-YYYY')
+                        END AS date
+                    FROM docmeta d
+                    WHERE regulator IN :regulators
+                    LIMIT 1
+                """
                     try:
                         latest_circular = self.text_db.execute_query(query=simple_fallback_query, params={'regulators': regulators})
                     except Exception as final_error:
