@@ -107,11 +107,10 @@ setup_cron_jobs() {
 
     sudo -u "$WEBAPP_USER" bash -c "crontab -l 2>/dev/null | grep -v 'complieaze_data_ingestion' > '$CRON_TEMP'" || true
 
-    CRON_START_HOUR=4
     for index in "${!REGULATORS[@]}"; do
         reg="${REGULATORS[$index]}"
-        minute=15
-        hour=$(( (CRON_START_HOUR + index * 2) % 24 ))
+        minute=0
+        hour=$(( ($CRON_START_HOUR + index * 2) % 24 ))
         REG_CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
         RUN_SCRIPT="$SCRIPTS_PATH/incremental_data_ingestion.sh"
 
