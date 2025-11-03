@@ -150,7 +150,7 @@ const MobileLandingPage = () => {
 
           <div>
             <h1 className="overload-bankereaze-heading">
-              bankereaze is built to simplify compliance
+              Complieaze is built to simplify compliance
             </h1>
             <h2 className="overload-bankereaze-paragraph">
               With revolutionary advancements in GenAl, Foundation Models and
@@ -217,7 +217,7 @@ const MobileLandingPage = () => {
             <div className="nextTextMob">
               <span>Ready to take the next step?</span>
               <br />
-              <span>Explore bankereaze now.</span>
+              <span>Explore Complieaze now.</span>
               <br />
             </div>
             <button
@@ -229,7 +229,7 @@ const MobileLandingPage = () => {
           </div>
           <div className="bg-domainExperts">
             <h1 className="domainExperts-heading">
-              bankereaze is built by data <br />
+               Complieaze is built by data <br />
               experts at dataeaze <br />
               systems
             </h1>
@@ -354,7 +354,7 @@ const MobileLandingPage = () => {
 
       <section id="contact" className="contact-sectionMob">
         <div className="bg-form">
-          <h1 className="get-banker-heading">Get bankereaze demo</h1>
+          <h1 className="get-banker-heading">Get Complieaze demo</h1>
           <p className="get-banker-paragraph">
             Fill out these details and we will get right back to you. <br />
             We are available 24/5, Monday - Friday
