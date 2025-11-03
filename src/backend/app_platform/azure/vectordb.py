@@ -7,7 +7,7 @@ from src.backend.core.mixin_text_connection import MixinTestConnection
 from src.backend.core.vectordb import AbstractVectorDB
 from src.backend.utils.tracer import trace_datapipeline
 
-from langchain.vectorstores.azuresearch import AzureSearch
+from langchain_community.vectorstores.azuresearch import AzureSearch
 
 from azure.core.credentials import AzureKeyCredential
 from azure.core.exceptions import HttpResponseError

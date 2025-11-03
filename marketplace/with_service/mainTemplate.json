@@ -1277,6 +1277,19 @@
                             "priority": 1004,
                             "direction": "Inbound"
                         }
+                    },
+                    {
+                        "name": "allowPort9090",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "9090",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1005,
+                            "direction": "Inbound"
+                        }
                     }
                 ]
             }

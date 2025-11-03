@@ -946,90 +946,103 @@ class DZCompliEazeChatBot(DzChatBot):
                 GROUP BY d.meta->>'regulator_document_type'
             """
             doc_type_results = self.text_db.execute_query(query=doc_type_query, params={'regulators': regulators})
-            # Build result dictionary
-            result_dict = {item["regulator_document_type"]: item["count"] for item in doc_type_results if item["regulator_document_type"]}
-            
-            # Get latest circular with robust date validation using pg_input_is_valid
+
+            result_dict = {
+                item["regulator_document_type"]: item["count"]
+                for item in doc_type_results if item["regulator_document_type"]
+            }
+
+            # --- 2️⃣ Get latest circular using PostgreSQL date function ---
             latest_circular_query = """
                 SELECT 
                     COALESCE(
                         NULLIF(d.meta->>'table_circular_number', 'NA'),
                         NULLIF(d.meta->>'circular_number', 'NA'),
-                        d.meta->>'subject'
+                        d.meta->>'subject',
+                        d.meta->>'title',
+                        d.meta->>'norm_number',
+                        'NA'
                     ) AS circular_name,
-                    d.meta->>'date' AS date
+                    TO_CHAR(
+                        COALESCE(get_document_date(d.meta, d.created_at), d.created_at),
+                        'DD-MM-YYYY'
+                    ) AS date
                 FROM docmeta d
                 WHERE regulator IN :regulators
-                AND d.meta->>'date' IS NOT NULL
-                AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                AND d.meta->>'doc_type' = 'document'  
                 AND (
                     (d.meta->>'table_circular_number' IS NOT NULL AND d.meta->>'table_circular_number' != 'NA')
                     OR (d.meta->>'circular_number' IS NOT NULL AND d.meta->>'circular_number' != 'NA')
-                    OR d.meta->>'subject' IS NOT NULL
+                    OR (d.meta->>'subject' IS NOT NULL)
+                    OR (d.meta->>'title' IS NOT NULL)
+                    OR (d.meta->>'norm_number' IS NOT NULL)
                 )
-                ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
-                LIMIT 1
+                ORDER BY 
+                    COALESCE(get_document_date(d.meta, d.created_at), d.created_at) DESC
+                LIMIT 1;
             """
-            
+
+
             try:
-                latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
-            except Exception as date_error:
-                # Fallback to regex-only validation if pg_input_is_valid fails
-                logger.warning(f"pg_input_is_valid query failed, falling back to regex only: {date_error}")
+                latest_circular = self.text_db.execute_query(
+                    query=latest_circular_query,
+                    params={'regulators': regulators}
+                )
+            except Exception as e:
+                logger.warning(f"⚠️ get_document_date query failed, falling back to created_at only: {e}")
+                # Fallback to created_at if the function call fails
                 fallback_query = """
                     SELECT 
-                        d.meta->>'table_circular_number' AS table_circular_number,
-                        d.meta->>'date' AS date
+                        COALESCE(
+                            NULLIF(d.meta->>'table_circular_number', 'NA'),
+                            NULLIF(d.meta->>'circular_number', 'NA'),
+                            d.meta->>'subject',
+                            d.meta->>'title',
+                            d.meta->>'norm_number',
+                            'NA'
+                        ) AS circular_name,
+                        TO_CHAR(d.created_at, 'DD-MM-YYYY') AS date
                     FROM docmeta d
-                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                    AND regulator IN :regulators
-                    AND d.meta->>'date' IS NOT NULL
-                    AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
-                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
-                    LIMIT 1
+                    WHERE regulator IN :regulators
+                    AND d.meta->>'doc_type' = 'document'
+                    AND (
+                        (d.meta->>'table_circular_number' IS NOT NULL AND d.meta->>'table_circular_number' != 'NA')
+                        OR (d.meta->>'circular_number' IS NOT NULL AND d.meta->>'circular_number' != 'NA')
+                        OR d.meta->>'subject' IS NOT NULL
+                        OR d.meta->>'title' IS NOT NULL
+                    )
+                    ORDER BY d.created_at DESC
+                    LIMIT 1;
                 """
-                try:
-                    latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
-                except Exception as fallback_error:
-                    logger.error(f"Both pg_input_is_valid and regex fallback failed: {fallback_error}")
-                    # Final fallback - no date ordering
-                    simple_fallback_query = """
-                        SELECT 
-                            d.meta->>'table_circular_number' AS table_circular_number,
-                            d.meta->>'date' AS date
-                        FROM docmeta d
-                        WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                        AND regulator IN :regulators
-                        AND d.meta->>'date' IS NOT NULL
-                        LIMIT 1
-                    """
-                    try:
-                        latest_circular = self.text_db.execute_query(query=simple_fallback_query, params={'regulators': regulators})
-                    except Exception as final_error:
-                        logger.error(f"All circular queries failed: {final_error}")
-                        latest_circular = []
-            
-            # Add latest circular info to results
+                latest_circular = self.text_db.execute_query(
+                    query=fallback_query,
+                    params={'regulators': regulators}
+                )
+
+            # --- 3️⃣ Prepare final result ---
             if latest_circular:
                 circular_name = latest_circular[0].get("circular_name", "")
+                # Replace 'NA' with empty string if that's what we got
+                if circular_name == 'NA':
+                    circular_name = ""
                 result_dict["Latest Circular"] = circular_name
                 result_dict["Latest Circular Date"] = latest_circular[0].get("date", "")
             else:
                 result_dict["Latest Circular"] = ""
                 result_dict["Latest Circular Date"] = ""
-                
-            # Convert keys to title case
+
+            # --- 4️⃣ Format keys ---
             result_upper_dict = {k.title(): v for k, v in result_dict.items()}
-            
+
             return jsonify({"regulator": regulator_display, "metadata": result_upper_dict})
-            
+
         except KeyError as e:
-            logger.error(f"KeyError occurred in get_regulator: {e}", exc_info=True)
-            return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
+            logger.error(f"KeyError in get_regulator: {e}", exc_info=True)
+            return jsonify({"error": "Unable to retrieve regulator information. Please try again later."}), 500
         except Exception as e:
             logger.error(f"Unexpected error in get_regulator: {e}", exc_info=True)
-            return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
-        
+            return jsonify({"error": "Unable to retrieve regulator information. Please try again later."}), 500
+                
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
         """Return responses based on the specified topic.
 

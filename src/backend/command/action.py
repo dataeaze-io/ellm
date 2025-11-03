@@ -152,6 +152,18 @@ class Action(DZCommand):
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
 
                 metadatas =  self.text_db.execute_query(query4)
+
+            # Check if we have any results after all queries
+            if len(metadatas) < 1:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": f"No document found for circular number: {circular_number}",
+                        },
+                    },
+                )
+
             # latest_version = metadatas[0]["meta"].get("latest_version", None)
             # print(f"Latest version: {latest_version}", flush=True)
             # if latest_version:

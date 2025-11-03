@@ -4,7 +4,7 @@ import base64
 import traceback
 from pdf2image import convert_from_path
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.docstore.document import Document
+from langchain_community.docstore.document import Document
 import requests
 from typing import List, Dict, Any
 import time

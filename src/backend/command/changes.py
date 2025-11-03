@@ -6,7 +6,7 @@ import re
 
 import pdfplumber
 from flask import jsonify, request
-from langchain.prompts.prompt import PromptTemplate
+from langchain_classic.prompts.prompt import PromptTemplate
 from src.backend.utils.get_regulators import get_regulators
 
 from src.backend.core.command import DZCommand
