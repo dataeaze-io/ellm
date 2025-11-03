@@ -10,7 +10,7 @@ from src.backend.functional_blocks.workflows.singleagent.react.tools import (
     ChecklistCreationTool,
 )
 from flask import Response
-from langchain.agents import AgentType, initialize_agent
+from langchain_classic.agents import AgentType, initialize_agent
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from flask import jsonify
 

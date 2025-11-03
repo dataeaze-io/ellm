@@ -1,5 +1,5 @@
 from src.backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_factory import RegulatorPromptFactory
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 class IrdaiPromptFactory(RegulatorPromptFactory):
     def __init__(self) -> None:

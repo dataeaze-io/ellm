@@ -65,6 +65,10 @@ sudo apt-get install -y cron
 sudo systemctl enable cron
 sudo systemctl start cron
 
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y cockpit
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y cockpit-pcp
+sudo systemctl enable --now cockpit.socket
+
 
 # Required variables
 openaiEndpoint=$1

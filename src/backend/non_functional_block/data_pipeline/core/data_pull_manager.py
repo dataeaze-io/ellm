@@ -54,7 +54,7 @@ class DataPullManager():
                 # Initialize an empty DataFrame with column names
                 columns = metadata_column.append('id')#['short_description', 'titles', 'circular_number', 'date','pdf_link','html_link',"id"]
                 df_existing = pd.DataFrame(columns=columns)
-            for i in tqdm(range(len(df_to_process)), desc="Updating new data"): 
+            for i in tqdm(range(len(df_to_process)), desc="Updating new data in csv"): 
                 doc_id = None
                 df_row = df_to_process.iloc[i:i+1].reset_index(drop=True)
                 df_row_dict = df_row.to_dict(orient='records')[0] 
@@ -68,9 +68,15 @@ class DataPullManager():
                 elif pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF') or pdf_link.endswith('download=true') or  '/documents/d/rbi/' in pdf_link or 'cdnbbsr.s3waas.gov.in' in pdf_link:
                     try:                        
                         doc_id_response = generate_pdf_id_from_url(pdf_link)
-                        doc_id= doc_id_response[0]
-                        if doc_id is None:
-                            raise ValueError(doc_id_response[1])
+                        # Handle both single value and tuple return types
+                        if isinstance(doc_id_response, tuple):
+                            doc_id = doc_id_response[0]
+                            if doc_id is None:
+                                raise ValueError(doc_id_response[1] if len(doc_id_response) > 1 else "Failed to generate doc_id")
+                        else:
+                            doc_id = doc_id_response
+                            if doc_id is None:
+                                raise ValueError("Failed to generate doc_id from PDF URL")
                         
                         if doc_id in self.textdb_doc_ids:
                             logger.bind(phase="data_scrapping").info(f"Document with doc_id {doc_id} already exists in textdb, skipping download.")
@@ -88,8 +94,9 @@ class DataPullManager():
                             pdf_save_location = self.config[self.config["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+ "/"+self.config[self.config["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ f"{doc_id}.pdf"
                             result = download_pdf_from_url(pdf_link, pdf_save_location, connector)
                             logger.bind(phase="data_scrapping").info(f"PDF saved at {pdf_save_location} with result {result} and doc_id {doc_id}")
-                            if not result[0]:
-                                invalid_doc = self.textdb.RegDocMeta(**dict(id=doc_id ,meta=df_row_dict, invalid_reason=str(result[1]), regulator=regulator,is_invalid=True))
+                            # Handle download result safely
+                            if isinstance(result, tuple) and len(result) > 0 and not result[0]:
+                                invalid_doc = self.textdb.RegDocMeta(**dict(id=doc_id ,meta=df_row_dict, invalid_reason=str(result[1]) if len(result) > 1 else "Download failed", regulator=regulator,is_invalid=True))
                                 with Session(self.textdb.engine) as session:
                                     self.__commit_session(session=session,data=invalid_doc)
                             valid_doc = self.textdb.RegDocMeta(**dict(id=doc_id,meta=df_row_dict, regulator=regulator,is_invalid=False))
@@ -100,6 +107,8 @@ class DataPullManager():
                         with Session(self.textdb.engine) as session:
                             self.__commit_session(session=session,data=invalid_doc)
                         logger.bind(phase="data_scrapping").error(f"Error while downloading PDF {pdf_link}: {e}")
+                        import traceback
+                        traceback.print_exc()
 
                 elif pdf_link.endswith('.html') or pdf_link.endswith('.HTML'):
                     try:
@@ -158,7 +167,7 @@ class DataPullManager():
             statement = select(self.textdb.RegDocMeta).where(self.textdb.RegDocMeta.id == doc_id)
             result = session.exec(statement).all()
             logger.bind(phase="data_scrapping").info(f"Query result for doc_id {doc_id}: {result}")
-            if result[0].is_intextdb == True:
+            if result and result[0].is_intextdb == True:
                 logger.bind(phase="data_scrapping").info(f"Status for doc_id {doc_id} : {result[0]}")                
                 return result[0]
             else:

@@ -43,7 +43,7 @@ dependencies = [
     "google-cloud-storage>=2.19.0",
     "gunicorn>=23.0.0",
     "huggingface-hub>=0.32.6",
-    "langchain>=0.3.25",
+    # "langchain>=0.3.25",
     "langchain-community>=0.3.25",
     "langchain-google-genai>=2.1.5",
     "langchain-groq>=0.3.2",
@@ -84,7 +84,10 @@ dependencies = [
     "python-magic>=0.4.27",
     "psutil>=7.0.0",
     "tomli>=2.2.1",
-    "webdriver-manager>=4.0.2"
+    "webdriver-manager>=4.0.2",
+    "langchain==1.0.2",
+    "langchain-classic>=1.0.0",
+    "langchain-text-splitters>=1.0.0",
 ]
 
 [project.optional-dependencies]
