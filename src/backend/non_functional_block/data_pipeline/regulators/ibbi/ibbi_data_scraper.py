@@ -16,8 +16,8 @@ class IbbiDataScraper(AbstractDataScraper):
         self.pages = int(self.config.get("PAGES", 1))
         self.circular_dict = self.config.get('REGULATOR_DOC_TYPE', {})
         self.regulator = self.config['REGULATOR']
-        self.metadata_column = ['subject', 'short_description', 'date', 'circular_number', 
-                               'document', 'pdf_link', 'pdf_link_hindi', 'html_link']
+        self.metadata_column = ['subject',  'date', 
+                               'pdf_link']
         
         # Time slicing configuration (optional)
         self.pipeline_type = self.config.get('PIPELINE_TYPE', '')
@@ -58,18 +58,13 @@ class IbbiDataScraper(AbstractDataScraper):
             
             if not table:
                 logger.bind(phase="data_scrapping").warning("Table with class 'cols-4' not found")
-                return [], [], [], [], [], [], [], []
+                return [], [], []
             
             rows = table.find_all("tr")[1:]  # Skip the header row
             
             subjects = []
-            short_descriptions = []
             dates = []
-            circular_numbers = []
-            documents = []
             pdf_links = []
-            pdf_links_hindi = []
-            html_links = []
             
             for row in rows:
                 try:
@@ -124,34 +119,19 @@ class IbbiDataScraper(AbstractDataScraper):
                                 pdf_link_eng = onclick_value.split("newwindow1('")[1].split("')")[0]
                     
                     pdf_links.append(pdf_link_eng if pdf_link_eng else "NA")
+                                      
                     
-                    # Extract Hindi PDF link
-                    pdf_link_hindi = "NA"
-                    if len(cells) > 3:
-                        pdf_cell_hindi = cells[3]
-                        if pdf_cell_hindi and pdf_cell_hindi.find('a'):
-                            onclick_value = pdf_cell_hindi.find('a').get('onclick', '')
-                            if "newwindow1('" in onclick_value:
-                                pdf_link_hindi = onclick_value.split("newwindow1('")[1].split("')")[0]
-                    
-                    pdf_links_hindi.append(pdf_link_hindi)
-                    
-                    # Placeholder values for fields not in the table
-                    short_descriptions.append("NA")
-                    circular_numbers.append("NA")
-                    documents.append("NA")
-                    html_links.append("NA")
                     
                 except Exception as row_error:
                     logger.bind(phase="data_scrapping").error(f"Error processing row: {row_error}")
                     continue
             
-            return (subjects, short_descriptions, dates, circular_numbers, 
-                   documents, pdf_links, pdf_links_hindi, html_links)
+            return (subjects,  dates, 
+                   pdf_links)
                    
         except Exception as e:
             logger.bind(phase="data_scrapping").error(f"scrape_table error: {e}")
-            return [], [], [], [], [], [], [], []
+            return [], [], []
 
     @trace_datapipeline(phase="data_scrapping")
     def __scrape_all_pages(self, link, regulator_doc_type, regulator):
@@ -171,8 +151,8 @@ class IbbiDataScraper(AbstractDataScraper):
                 source = driver.page_source
                 
                 # Scrape the current page
-                (subjects, short_descriptions, dates, circular_numbers, 
-                 documents, pdf_links, pdf_links_hindi, html_links) = self.__scrape_table(source)
+                (subjects,  dates,  
+                 pdf_links) = self.__scrape_table(source)
                 
                 # Check if we got any data
                 if not subjects:
@@ -180,8 +160,8 @@ class IbbiDataScraper(AbstractDataScraper):
                         f"No data found on page {page_count}"
                     )
                 
-                lis = list(zip(subjects, short_descriptions, dates, circular_numbers,
-                             documents, pdf_links, pdf_links_hindi, html_links))
+                lis = list(zip(subjects, dates, 
+                           pdf_links))
                 dic[count] = lis
                 count += 1
                 
@@ -241,29 +221,19 @@ class IbbiDataScraper(AbstractDataScraper):
         
         # Aggregate all scraped data
         all_subjects = []
-        all_short_descriptions = []
         all_dates = []
-        all_circular_numbers = []
-        all_documents = []
         all_pdf_links = []
-        all_pdf_links_hindi = []
-        all_html_links = []
         
         for page, items in dic.items():
             all_subjects.extend(item[0] for item in items)
-            all_short_descriptions.extend(item[1] for item in items)
-            all_dates.extend(item[2] for item in items)
-            all_circular_numbers.extend(item[3] for item in items)
-            all_documents.extend(item[4] for item in items)
-            all_pdf_links.extend(item[5] for item in items)
-            all_pdf_links_hindi.extend(item[6] for item in items)
-            all_html_links.extend(item[7] for item in items)
+            all_dates.extend(item[1] for item in items)
+            all_pdf_links.extend(item[2] for item in items)
         
         # Create DataFrame
         data_dic = dict(zip(
             self.metadata_column,
-            [all_subjects, all_short_descriptions, all_dates, all_circular_numbers,
-             all_documents, all_pdf_links, all_pdf_links_hindi, all_html_links]
+            [all_subjects,all_dates, 
+             all_pdf_links]
         ))
         
         df = pd.DataFrame(data_dic)
