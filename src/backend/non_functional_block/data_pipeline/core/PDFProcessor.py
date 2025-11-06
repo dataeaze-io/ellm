@@ -693,7 +693,7 @@ class PDFProcessor:
     
     def process_with_digital_pdf_loader(self):
         """
-        Process digital PDFs using PyMuPDFLoader, PyMuPDF4LLMLoader, or DoclingLoader based on config.
+        Process digital PDFs using PyMuPDFLoader, PyMuPDF4LLMLoader based on config.
 
         :return: Extracted texts from the digital PDF.
         """
