@@ -3,7 +3,7 @@ import re
 import base64
 import traceback
 from pdf2image import convert_from_path
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.docstore.document import Document
 import requests
 from typing import List, Dict, Any
@@ -618,16 +618,22 @@ class PDFProcessor:
     def is_scanned_pdf(self):
         """
         Determine if the PDF is a scanned document by attempting text extraction
-        and checking text presence.
+        and checking text presence on the first 1-2 pages only.
 
         :return: True if scanned, False otherwise.
         """
         try:
-            # Attempt text extraction using PyPDFLoader
-            loader = PyPDFLoader(self.pdf_path)
-            pages = loader.load()
-            print("pages", pages, flush=True)
-            if any(len(page.page_content.strip()) > 20 for page in pages):
+            # Attempt text extraction using PyMuPDFLoader
+            loader = PyMuPDFLoader(self.pdf_path)
+            pages = loader.lazy_load()  # Returns a generator
+            
+            # Convert first 1-2 pages from generator to list
+            pages_to_check = []
+            for i, page in enumerate(pages):
+                if i >= 2:  # Stop after 2 pages
+                    break
+                pages_to_check.append(page)            
+            if any(len(page.page_content.strip()) > 20 for page in pages_to_check):
                 return False  # Found significant text content
             else:
                 return True
@@ -678,15 +684,16 @@ class PDFProcessor:
     
     def process_with_digital_pdf_loader(self):
         """
-        Process digital PDFs using PyPDFLoader.
+        Process digital PDFs using PyMuPDFLoader.
 
         :return: Extracted texts from the digital PDF.
         """
-        loader = PyPDFLoader(self.pdf_path)
-        pages = loader.load()
-        # return [(idx + 1, page.page_content) for idx, page in enumerate(pages)]
-        print("pages", pages, flush=True)
-        return pages
+        loader = PyMuPDFLoader(self.pdf_path)
+        pages = loader.lazy_load()  # Returns a generator
+        
+        # Convert generator to list if you need to return all pages
+        pages_list = list(pages)
+        return pages_list
     
     def process_pdf(self, pdf_path):
         """

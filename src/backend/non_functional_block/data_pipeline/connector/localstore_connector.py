@@ -1,6 +1,5 @@
 from pathlib import Path
 import pandas as pd
-from datasets import load_from_disk
 from tqdm import tqdm
 import json
 import os
@@ -66,7 +65,7 @@ class LocalstoreConnector(AbstractConnector):
     
     def read_csv(self):
         df = pd.read_csv(self.csv_file_path)
-        df=df.fillna('NA')
+        df.fillna('NA', inplace=True)  # ✅ In-place, no copy
         return df
     
     def get_pdf_first_page(self, file_path):
@@ -86,16 +85,16 @@ class LocalstoreConnector(AbstractConnector):
     def get_pdf_text(self, file_path: str) -> str:
         try:
             doc = fitz.open(file_path)
-            full_text = ""
+            text_parts = []
             for page_num in range(doc.page_count):
                 page = doc.load_page(page_num)
                 text = page.get_text()
-                full_text += text
-        except Exception:
-            print("An error occurred:")
+                text_parts.append(text)
+            return '\n'.join(text_parts) 
+        except Exception as e:
+            return ""
         finally:
             doc.close()
-        return full_text
     
     def get_word_text(self,file_path: str) -> str:
         """
@@ -196,16 +195,20 @@ class LocalstoreConnector(AbstractConnector):
     
     def get_metadatas_to_be_processed(self, files_to_be_processed, metadatas=None):
         if metadatas is None:
-            metadata_df = self.read_csv()
-            metadata_df.id = metadata_df.id.astype(str)
-            master_directions_dic = metadata_df.to_dict(orient="records")
+            # Read CSV efficiently
+            metadata_df = pd.read_csv(self.csv_file_path)
+            metadata_df['id'] = metadata_df['id'].astype(str)
+            metadata_dict = {}
+            for _, row in metadata_df.iterrows():
+                row_dict = row.to_dict()
+                metadata_dict[row_dict['id']] = row_dict
+            
+            del metadata_df  # Free memory
         else:
-            master_directions_dic = metadatas
-        metadata_dict = {m["id"]: m for m in master_directions_dic}
-
+            metadata_dict = {m["id"]: m for m in metadatas}
         metas_to_be_processed = []
         files_matched = []
-
+        
         for f in files_to_be_processed:
             file_id = os.path.splitext(os.path.basename(f))[0]
             metadata = metadata_dict.get(file_id)
@@ -215,14 +218,22 @@ class LocalstoreConnector(AbstractConnector):
                 metas_to_be_processed.append(metadata)
             else:
                 print(f"Warning: No metadata found for file '{f}' with id '{file_id}'")
-
-        return files_matched,metas_to_be_processed
+        
+        return files_matched, metas_to_be_processed
     
+    def _ensure_datasets_loaded(self):
+        """Load datasets only when needed"""
+        if self._load_from_disk is None:
+            from datasets import load_from_disk
+            self._load_from_disk = load_from_disk
+            
     def save_embeddings(self, dataset):
+        self._ensure_datasets_loaded()
         dataset.save_to_disk(self.embedding_file_path)
 
     def get_embedding(self, file):
-        dataset = load_from_disk(self.embedding_file_path)
+        self._ensure_datasets_loaded()
+        dataset = self._load_from_disk(self.embedding_file_path)
         return dataset
     
     def get_page_count(self, file_path):
