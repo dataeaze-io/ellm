@@ -22,6 +22,9 @@ master_directions = ''
 master_circulars = ''
 circulars = ''
 
+[PDF_PROCESSOR]
+TEXT_EXTRACTOR_NAME = 'PyMuPDF4LLM'
+
 [LOCALSTORE]
 DESTINATION_FOLDER_PATH = ''
 CSV_FILE_NAME = ''
