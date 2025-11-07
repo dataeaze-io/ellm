@@ -423,17 +423,32 @@ CHROME_CRON_LOG="/home/azureuser/install_chrome_setup.txt"
 
 
 
+# # -------------------------------
+# # Parallel Job 3: Pipeline Cron (measuring execution time and logging to file)
+# # -------------------------------
+# echo "Setting up cron jobs for the pipeline..."
+# CRON_JOB_LOG="/home/azureuser/datapipeline_cron_job_setup.txt"
+# (
+#     START_TIME=$(date +%s)
+#     sudo bash /home/azureuser/scripts/datapipeline_cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
+#     END_TIME=$(date +%s)
+#     ELAPSED_TIME=$((END_TIME - START_TIME))
+#     echo "Pipeline cron job setup completed in $ELAPSED_TIME seconds. Log: $CRON_JOB_LOG" | tee -a "$CRON_JOB_LOG"
+# ) &
+
+
 # -------------------------------
-# Parallel Job 3: Pipeline Cron (measuring execution time and logging to file)
+# Parallel Job X: Run All Incrementals Cron Setup (measuring execution time and logging to file)
 # -------------------------------
-echo "Setting up cron jobs for the pipeline..."
-CRON_JOB_LOG="/home/azureuser/datapipeline_cron_job_setup.txt"
+echo "Setting up cron job for run_all_incrementals..."
+RUN_ALL_INCREMENTALS_CRON_LOG="/home/azureuser/run_all_incrementals_cron_job_setup.txt"
 (
     START_TIME=$(date +%s)
-    sudo bash /home/azureuser/scripts/datapipeline_cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
+    # sudo bash /home/azureuser/scripts/setup_run_all_incrementals_cron.sh 2>&1 | tee -a "$RUN_ALL_INCREMENTALS_CRON_LOG"
+    bash /home/azureuser/scripts/setup_run_all_incrementals_cron.sh 2>&1 | tee -a "$RUN_ALL_INCREMENTALS_CRON_LOG"
     END_TIME=$(date +%s)
     ELAPSED_TIME=$((END_TIME - START_TIME))
-    echo "Pipeline cron job setup completed in $ELAPSED_TIME seconds. Log: $CRON_JOB_LOG" | tee -a "$CRON_JOB_LOG"
+    echo "Run All Incrementals cron job setup completed in $ELAPSED_TIME seconds. Log: $RUN_ALL_INCREMENTALS_CRON_LOG" | tee -a "$RUN_ALL_INCREMENTALS_CRON_LOG"
 ) &
 
 # -------------------------------

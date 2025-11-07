@@ -167,7 +167,7 @@ class DataPullManager():
             statement = select(self.textdb.RegDocMeta).where(self.textdb.RegDocMeta.id == doc_id)
             result = session.exec(statement).all()
             logger.bind(phase="data_scrapping").info(f"Query result for doc_id {doc_id}: {result}")
-            if result and result[0].is_intextdb == True:
+            if result and result[0].is_intextdb:
                 logger.bind(phase="data_scrapping").info(f"Status for doc_id {doc_id} : {result[0]}")                
                 return result[0]
             else:

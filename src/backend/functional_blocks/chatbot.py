@@ -13,7 +13,6 @@ import toml
 import uuid
 import pytz
 from io import BytesIO
-import os
 from typing import Union
 import logging
 import base64
@@ -63,7 +62,7 @@ from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
-from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
+from src.backend.functional_blocks.rate_limiter import RateLimiterFactory
 from src.backend.non_functional_block.doc_comparator.process_document import MockFileStorage
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.functional_blocks.get_progress import GetIngestionProgress
@@ -258,8 +257,12 @@ class DZCompliEazeChatBot(DzChatBot):
             statedb_manager=self.statedb_manager,
             text_db=self.text_db
         )
-        rate_limiter_actor = RateLimiter.remote(self.cfg['RATE_LIMITER']['RATE_LIMITS'])
-        self.rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
+        # Use LocalRateLimiter instead of Ray actor for better memory efficiency
+        # If you need distributed rate limiting across multiple processes, set use_ray=True
+        self.rate_limiter = RateLimiterFactory.create_rate_limiter(
+            rpm=self.cfg['RATE_LIMITER']['RATE_LIMITS'],
+            use_ray=False  # Set to True only if you need distributed rate limiting
+        )
         self.data_loader = data_loader_handler(
             config=self.upload_cfg,
             statedb_manager=self.statedb_manager,
@@ -513,9 +516,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     domains.append(d)
             return jsonify({"domain": domains}), 200
             
-        except KeyError as e:
+        except KeyError:
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500
-        except Exception as e:
+        except Exception:
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500        
 
     def session_validation(self):

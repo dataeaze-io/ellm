@@ -1,6 +1,12 @@
 import importlib
 import logging
-import traceback
+from threading import Lock
+from typing import Optional
+from typing import Any, Dict
+_CONNECTOR_MODULES: Dict[str, Any] = {}
+_CACHE_LOCK = Lock()
+_CONNECTOR_MODULES: Dict[str, Any] = {}
+_CACHE_LOCK = Lock()
 logging.basicConfig(level=logging.INFO)
 
 
@@ -60,19 +66,87 @@ def prompt_factory_handler(config, **kwargs):
         return False  
     
 def get_connector_handler(config, subscription_handler=None,**kwargs)->object: 
-        try:
-            full_import_path = \
-                f"src.backend.non_functional_block.data_pipeline.connector.{config['DESTINATION_TYPE'].lower()}_connector"
+    try:
+        # Extract connector type from config
+        destination_type = config['DESTINATION_TYPE'].lower()
+        
+        # Module caching with thread safety
+        with _CACHE_LOCK:
+            if destination_type not in _CONNECTOR_MODULES:
+                # Build import path
+                full_import_path = (
+                    f"src.backend.non_functional_block.data_pipeline."
+                    f"connector.{destination_type}_connector"
+                )
+                
+                # Import and cache module
+                logging.debug(f"Importing connector module: {full_import_path}")
+                _CONNECTOR_MODULES[destination_type] = importlib.import_module(full_import_path)
             
-            connector_class_name = f"{config['DESTINATION_TYPE'].capitalize()}Connector"
-            connector_class = getattr\
-                (importlib.import_module(full_import_path), connector_class_name)
-            return connector_class(config=config,subscription_handler=subscription_handler, **kwargs)
-        except Exception as e:
-            print(f"Exception in get_connector_handler: {str(e)}", flush=True)
-            # traceback.print_exc()
-            logging.exception("Exception in get_connector:",e)
-            handle_gracefully(e)
+            # Get cached module
+            connector_module = _CONNECTOR_MODULES[destination_type]
+        
+        # Get connector class from module
+        connector_class_name = f"{config['DESTINATION_TYPE'].capitalize()}Connector"
+        connector_class = getattr(connector_module, connector_class_name)
+        
+        # Create new instance with provided parameters
+        return connector_class(
+            config=config,
+            subscription_handler=subscription_handler,
+            **kwargs
+        )
+        
+    except Exception as e:
+        print(f"Exception in get_connector_handler: {str(e)}", flush=True)
+        # traceback.print_exc()
+        logging.exception("Exception in get_connector:", e)
+        handle_gracefully(e)
+
+
+def clear_connector_cache(destination_type: Optional[str] = None):
+    """
+    Clear cached connector modules.
+    
+    Args:
+        destination_type: Specific connector type to clear (e.g., 'localstore'),
+                         or None to clear all cached modules
+    
+    Usage:
+        # Clear specific connector module
+        clear_connector_cache('localstore')
+        
+        # Clear all cached modules
+        clear_connector_cache()
+    """
+    with _CACHE_LOCK:
+        if destination_type:
+            destination_type = destination_type.lower()
+            if destination_type in _CONNECTOR_MODULES:
+                del _CONNECTOR_MODULES[destination_type]
+                logging.info(f"Cleared cache for connector: {destination_type}")
+        else:
+            _CONNECTOR_MODULES.clear()
+            logging.info("Cleared all connector module cache")
+
+
+def get_cache_stats() -> Dict[str, Any]:
+    """
+    Get statistics about cached connector modules.
+    
+    Returns:
+        Dictionary with cache information
+        
+    Usage:
+        stats = get_cache_stats()
+        print(f"Cached modules: {stats['count']}")
+        print(f"Module types: {stats['types']}")
+    """
+    with _CACHE_LOCK:
+        return {
+            'count': len(_CONNECTOR_MODULES),
+            'types': list(_CONNECTOR_MODULES.keys()),
+        }
 
 def get_section_extractor_handler(**kwargs)->object: 
         try:

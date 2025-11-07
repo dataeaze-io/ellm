@@ -1,8 +1,6 @@
-import cchardet
 from bs4 import BeautifulSoup 
 import time
 import pandas as pd
-from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -11,7 +9,7 @@ from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 from src.backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
-from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
+from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import get_driver
 from datetime import datetime
 
 
@@ -216,7 +214,7 @@ class NfraDataScraper(AbstractDataScraper):
                     try:
                         next_button = driver.find_element(By.LINK_TEXT, "Next")
                         logger.bind(phase="data_scrapping").info("Found Next button by link text")
-                    except:
+                    except Exception:
                         pass
                     
                     # Strategy 2: Look for arrow symbol
@@ -224,7 +222,7 @@ class NfraDataScraper(AbstractDataScraper):
                         try:
                             next_button = driver.find_element(By.LINK_TEXT, "›")
                             logger.bind(phase="data_scrapping").info("Found Next button by arrow")
-                        except:
+                        except Exception:
                             pass
                     
                     # Strategy 3: Look for pagination next button by class
@@ -232,7 +230,7 @@ class NfraDataScraper(AbstractDataScraper):
                         try:
                             next_button = driver.find_element(By.CSS_SELECTOR, ".next:not(.disabled)")
                             logger.bind(phase="data_scrapping").info("Found Next button by class")
-                        except:
+                        except Exception:
                             pass
                     
                     # Strategy 4: Look for page number buttons
@@ -242,7 +240,7 @@ class NfraDataScraper(AbstractDataScraper):
                             next_page_num = current_page_num + 1
                             next_button = driver.find_element(By.LINK_TEXT, str(next_page_num))
                             logger.bind(phase="data_scrapping").info(f"Found next page number: {next_page_num}")
-                        except:
+                        except Exception:
                             pass
                     
                     # Strategy 5: Look in pagination container
@@ -256,7 +254,7 @@ class NfraDataScraper(AbstractDataScraper):
                                     next_button = link
                                     logger.bind(phase="data_scrapping").info("Found Next button in pagination")
                                     break
-                        except:
+                        except Exception:
                             pass
                     
                     if next_button:
@@ -289,7 +287,7 @@ class NfraDataScraper(AbstractDataScraper):
             try:
                 driver.quit()
                 logger.bind(phase="data_scrapping").info("Driver closed")
-            except:
+            except Exception:
                 pass
         
         # Combine all scraped data

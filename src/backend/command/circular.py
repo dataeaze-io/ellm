@@ -3,7 +3,6 @@
 
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-import json
 from flask import jsonify
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required

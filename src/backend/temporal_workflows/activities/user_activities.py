@@ -50,7 +50,7 @@ class UserActivities:
             
             activity.logger.info("Invitation email sent")
             return True
-        except Exception as e:
+        except Exception:
             activity.logger.error("Error sending invitation email:")
             return False
 

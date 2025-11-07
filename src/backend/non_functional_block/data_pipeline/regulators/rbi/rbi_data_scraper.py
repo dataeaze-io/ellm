@@ -72,7 +72,8 @@ class RbiDataScraper(AbstractDataScraper):
                     try:
                         extracted_pdf = self.get_pdf_circular_link(html_link)
                         pdf_links.append(extracted_pdf if extracted_pdf else '')
-                    except:
+                    except Exception as e:
+                        logger.bind(phase="data_scrapping").error(f"Error extracting PDF link from HTML page {html_link}: {e}")
                         pdf_links.append('')
                 else:
                     pdf_links.append('')
