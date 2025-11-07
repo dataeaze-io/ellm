@@ -158,7 +158,6 @@ def main():
     doc_intelligence_endpoint = get_required(source_config, 'docIntelligenceEndpoint', 'config.toml')
     doc_intelligence_key = get_required(source_config, 'docIntelligenceKey', 'config.toml')
     public_regulators = source_config.get("enabledRegulators", [])
-    default_model_endpoint = get_required(source_config, 'defaultModelEndpointName', 'config.toml')
     default_model_apikey = get_required(source_config, 'defaultModelApiKey', 'config.toml')
     print("✅ Common variables extracted")
 

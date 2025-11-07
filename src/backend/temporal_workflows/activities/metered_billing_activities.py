@@ -229,21 +229,21 @@ class MeteredBillingActivities:
             activity.logger.error(f"Error getting access token for billing: {e}")
             return None
     
-    @activity.defn
-    async def get_access_token(self,tenant_id: str, client_id: str, client_secret: str) -> Optional[str]:
-        """Get Azure AD access token for API authentication"""
-        try:
-            app = msal.ConfidentialClientApplication(
-                client_id,
-                authority=f"https://login.microsoftonline.com/{tenant_id}",
-                client_credential=client_secret
-            )
-            scope = ["20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default"]
-            result = app.acquire_token_for_client(scopes=scope)
-            return result.get("access_token")
-        except Exception as e:
-            logger.error(f"Failed to get access token: {str(e)}")
-            return None
+    # @activity.defn
+    # async def get_access_token(self,tenant_id: str, client_id: str, client_secret: str) -> Optional[str]:
+    #     """Get Azure AD access token for API authentication"""
+    #     try:
+    #         app = msal.ConfidentialClientApplication(
+    #             client_id,
+    #             authority=f"https://login.microsoftonline.com/{tenant_id}",
+    #             client_credential=client_secret
+    #         )
+    #         scope = ["20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default"]
+    #         result = app.acquire_token_for_client(scopes=scope)
+    #         return result.get("access_token")
+    #     except Exception as e:
+    #         logger.error(f"Failed to get access token: {str(e)}")
+    #         return None
         
     @activity.defn
     @azure_api_handler

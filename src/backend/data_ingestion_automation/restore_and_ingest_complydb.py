@@ -440,7 +440,6 @@ class DatabaseRestoreManager:
         logger.info(f"Restore attempt for regulator: {regulator}")
         
         # Wait for resources before attempting
-        stats = self.resource_monitor.get_system_stats()
         required_memory = self.estimate_memory_requirement(dump_size_gb)
         
         if not self.wait_for_resources(required_memory):

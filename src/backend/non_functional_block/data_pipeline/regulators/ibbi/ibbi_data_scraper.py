@@ -236,7 +236,7 @@ class IbbiDataScraper(AbstractDataScraper):
         # Close driver
         try:
             driver.quit()
-        except:
+        except Exception:
             pass
         
         # Aggregate all scraped data
