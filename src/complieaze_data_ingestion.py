@@ -13,7 +13,7 @@ import pkgutil
 from tqdm import tqdm
 from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
 from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
-from src.garbage_collector import AdaptiveGC, format_gc_stats, get_rss_bytes
+from src.backend.utils.garbage_collector import AdaptiveGC, format_gc_stats, get_rss_bytes
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
