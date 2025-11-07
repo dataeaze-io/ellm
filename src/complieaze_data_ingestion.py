@@ -4,6 +4,7 @@ ELLM Data Pipeline CLI Entry Point
 """
 
 import sys
+import os
 from pathlib import Path
 import argparse
 import toml
@@ -75,14 +76,22 @@ def parse_args():
     )
     
     parser.add_argument(
-        "--doc-type", 
-        type=str, 
-        nargs="+", 
-        choices=["circulars", "master_circulars", "master_directions"], 
-        required=False, 
+        "--doc-type",
+        type=str,
+        nargs="+",
+        choices=["circulars", "master_circulars", "master_directions"],
+        required=False,
         help="Document type to ingest"
     )
-    
+
+    parser.add_argument(
+        "--mode",
+        type=str,
+        choices=["incremental", "full"],
+        default="full",
+        help="Ingestion mode: 'incremental' for single-threaded processing, 'full' for parallel processing (default: full)"
+    )
+
     return parser.parse_args()
 
 
@@ -121,11 +130,29 @@ def main():
         config = toml.load(args.config_file)
         
         azure_config = Dynaconf(settings_files=[config["DATA_INGESTION"]["CONFIG_FILE"], config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
-        ray.init(ignore_reinit_error=True, num_cpus=azure_config['RAY']['NUM_CPUS'])
-        
+
+        # Configure Ray and rate limiter based on mode
+        if args.mode == "incremental":
+            # Incremental mode: single-threaded, local rate limiter
+            num_cpus = azure_config['RAY']['INCREMENTAL_NUM_CPUS']            
+            use_ray_limiter = False
+            print(f"Running in INCREMENTAL mode: num_cpus={num_cpus}, use_ray={use_ray_limiter}")
+        else:
+            # Full mode: parallel processing, Ray-based rate limiter
+            # Calculate num_cpus based on available cores
+            total_cpus = os.cpu_count() or 1
+            # Use config value if available, otherwise use 80% of available cores (recommended for CPU-intensive tasks)
+            num_cpus = azure_config.get('RAY', {}).get('FULL_NUM_CPUS', max(1, int(total_cpus * 0.8)))
+            use_ray_limiter = True
+            print(f"Running in FULL mode: num_cpus={num_cpus} (total available: {total_cpus}), use_ray={use_ray_limiter}")
+
+        # Initialize Ray with calculated num_cpus
+        ray.init(ignore_reinit_error=True, num_cpus=num_cpus)
+
+        # Create rate limiter based on mode
         rate_limiter = RateLimiterFactory.create_rate_limiter(
             rpm=azure_config['RATE_LIMITER']['RATE_LIMITS'],
-            use_ray=False  # Set to True only if you need distributed rate limiting
+            use_ray=use_ray_limiter
         )
         
         # Initialize data pipeline components
