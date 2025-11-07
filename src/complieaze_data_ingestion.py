@@ -10,8 +10,11 @@ import toml
 import logging
 import pkgutil
 from tqdm import tqdm
+from dynaconf import Dynaconf
+import ray
 from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
 from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
+from src.backend.functional_blocks.rate_limiter import RayRateLimiterWrapper,RateLimiter
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
@@ -117,8 +120,14 @@ def main():
         # Load configuration
         config = toml.load(args.config_file)
         
+        azure_config = Dynaconf(settings_files=[config["DATA_INGESTION"]["CONFIG_FILE"], config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
+        ray.init(ignore_reinit_error=True, num_cpus=azure_config['RAY']['NUM_CPUS'])
+        
+        rate_limiter_actor = RateLimiter.remote(azure_config['DEFAULT']['RATE_LIMITS'])
+        rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
+        
         # Initialize data pipeline components
-        data_ingest = DataIngestion(config_data_ingestion=config)
+        data_ingest = DataIngestion(config_data_ingestion=config, rate_limiter=rate_limiter)
         data_dump = DataDumpIngest(config=config)
         
         # Get document types and regulator info from config
