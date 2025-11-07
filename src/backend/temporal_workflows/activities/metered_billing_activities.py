@@ -7,7 +7,6 @@ import msal
 from temporalio import activity
 from temporalio.client import Client
 from src.backend.temporal_workflows.activities.azure_activities import azure_api_handler
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 @dataclass
 class UsageEvent:
