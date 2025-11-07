@@ -63,7 +63,7 @@ from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
-from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
+from src.backend.functional_blocks.rate_limiter import RateLimiterFactory
 from src.backend.non_functional_block.doc_comparator.process_document import MockFileStorage
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.functional_blocks.get_progress import GetIngestionProgress
@@ -258,8 +258,12 @@ class DZCompliEazeChatBot(DzChatBot):
             statedb_manager=self.statedb_manager,
             text_db=self.text_db
         )
-        rate_limiter_actor = RateLimiter.remote(self.cfg['RATE_LIMITER']['RATE_LIMITS'])
-        self.rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
+        # Use LocalRateLimiter instead of Ray actor for better memory efficiency
+        # If you need distributed rate limiting across multiple processes, set use_ray=True
+        self.rate_limiter = RateLimiterFactory.create_rate_limiter(
+            rpm=self.cfg['RATE_LIMITER']['RATE_LIMITS'],
+            use_ray=False  # Set to True only if you need distributed rate limiting
+        )
         self.data_loader = data_loader_handler(
             config=self.upload_cfg,
             statedb_manager=self.statedb_manager,
