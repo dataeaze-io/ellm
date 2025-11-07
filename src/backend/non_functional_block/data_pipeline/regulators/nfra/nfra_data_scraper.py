@@ -1,8 +1,6 @@
-import cchardet
 from bs4 import BeautifulSoup 
 import time
 import pandas as pd
-from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -11,7 +9,7 @@ from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 from src.backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
-from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
+from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import get_driver
 from datetime import datetime
 
 
