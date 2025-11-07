@@ -42,6 +42,7 @@ fi
 # ==============================
 # Prepare Log File
 # ==============================
+LOG_DIR="$AZURE_HOME/logs"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/${REGULATOR,,}_pipeline_$(date +%Y%m%d).log"
 
