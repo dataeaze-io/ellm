@@ -26,6 +26,7 @@ class LocalRateLimiter:
     def acquire(self, blocking: bool = True, timeout: float = None) -> bool:
         """
         Acquire a token to make a request.
+        Uses single-shot delay computation to avoid busy-waiting.
 
         Args:
             blocking: If True, wait for token availability
@@ -57,12 +58,20 @@ class LocalRateLimiter:
                 if not blocking:
                     return False
 
-                # Check timeout
-                if timeout is not None and (time.time() - start_time) >= timeout:
-                    return False
+                # Single-shot delay computation: calculate exact wait time
+                wait_time = 60 - elapsed
 
-            # Sleep briefly before retrying (more efficient than busy-wait)
-            time.sleep(0.01)  # 10ms sleep instead of 100ms
+                # Check timeout before sleeping
+                if timeout is not None:
+                    time_spent = time.time() - start_time
+                    remaining_timeout = timeout - time_spent
+                    if remaining_timeout <= 0:
+                        return False
+                    # Don't wait longer than the timeout
+                    wait_time = min(wait_time, remaining_timeout)
+
+            # Single-shot sleep: wait exactly until tokens refill (instead of busy-wait loop)
+            time.sleep(wait_time)
 
     def get_status(self) -> dict:
         """Get current rate limiter status."""
@@ -148,7 +157,7 @@ class RayRateLimiterWrapper:
 
     def acquire(self, max_retries: int = 60, retry_delay: float = 1.0) -> bool:
         """
-        Acquire with client-side retry logic.
+        Acquire with client-side retry logic using single-shot delay computation.
 
         Args:
             max_retries: Maximum number of retry attempts
@@ -163,12 +172,13 @@ class RayRateLimiterWrapper:
             if result["granted"]:
                 return True
 
-            # Use adaptive sleep based on wait_time from actor
-            sleep_time = min(result["wait_time"], retry_delay)
-            if sleep_time > 0:
-                time.sleep(sleep_time)
+            # Single-shot delay: use the exact wait_time from the actor
+            # instead of polling with fixed intervals
+            if result["wait_time"] > 0:
+                time.sleep(result["wait_time"])
             else:
-                time.sleep(0.1)  # Small delay if wait_time is 0
+                # If wait_time is 0 or invalid, use small delay and retry
+                time.sleep(0.1)
 
         return False
 
@@ -180,6 +190,7 @@ class RateLimiterFactory:
     """
     Factory to create the appropriate rate limiter based on configuration.
     Use LocalRateLimiter for single-process applications to save memory.
+    All rate limiters use single-shot delay computation for efficiency.
     """
     @staticmethod
     def create_rate_limiter(rpm: int, use_ray: bool = False):
