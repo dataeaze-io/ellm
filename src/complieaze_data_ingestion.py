@@ -4,6 +4,7 @@ ELLM Data Pipeline CLI Entry Point
 """
 
 import sys
+import signal
 from pathlib import Path
 import argparse
 import toml
@@ -47,6 +48,14 @@ Examples:
   
   # Run with custom memory limit for 32GB VM
   %(prog)s -c config.toml -t pull_and_ingest --gc-target-rss-mb 2048
+  
+  # Quick 2-minute verification test
+  %(prog)s -c config.toml -t pull_data --gc-target-rss-mb 1024 \\
+      --gc-time-budget-pct 5.0 --gc-check-interval 2.0
+  
+  # Custom threshold bounds for tight memory constraints
+  %(prog)s -c config.toml -t pull_and_ingest --gc-target-rss-mb 1024 \\
+      --gc-min-threshold 100,5,5 --gc-max-threshold 50000,500,500
   
   # Disable adaptive GC (use Python defaults)
   %(prog)s -c config.toml -t pull_data --disable-adaptive-gc
@@ -123,6 +132,21 @@ Examples:
         default=120,
         help="GC time calculation window in seconds (default: 120)"
     )
+    
+    gc_group.add_argument(
+        "--gc-min-threshold",
+        type=str,
+        default="200,10,10",
+        help="Minimum GC thresholds as 'gen0,gen1,gen2' (default: 200,10,10)"
+    )
+    
+    gc_group.add_argument(
+        "--gc-max-threshold",
+        type=str,
+        default="100000,1000,1000",
+        help="Maximum GC thresholds as 'gen0,gen1,gen2' (default: 100000,1000,1000)"
+    )
+    
     gc_group.add_argument(
         "--disable-adaptive-gc",
         action="store_true",
@@ -136,6 +160,37 @@ Examples:
     gc_group.add_argument("--gc-change-cap", type=float, default=25.0, help=argparse.SUPPRESS)
     
     return parser.parse_args()
+
+def parse_threshold_string(threshold_str):
+    """
+    Parse threshold string into tuple of three integers.
+    
+    Args:
+        threshold_str: String in format "gen0,gen1,gen2" (e.g., "200,10,10")
+    
+    Returns:
+        tuple: Three integers (gen0, gen1, gen2)
+    
+    Raises:
+        ValueError: If string format is invalid
+    """
+    try:
+        parts = threshold_str.split(',')
+        if len(parts) != 3:
+            raise ValueError(f"Threshold must have exactly 3 values, got {len(parts)}")
+        
+        values = tuple(int(x.strip()) for x in parts)
+        
+        # Validate all values are positive
+        if any(v <= 0 for v in values):
+            raise ValueError("All threshold values must be positive")
+        
+        return values
+    
+    except ValueError as e:
+        logging.error(f"Invalid threshold format '{threshold_str}': {e}")
+        logging.error("Expected format: 'gen0,gen1,gen2' (e.g., '200,10,10')")
+        sys.exit(1)
 
 
 def validate_config_file(config_file_path):
@@ -155,6 +210,27 @@ def validate_config_file(config_file_path):
     except Exception as e:
         print(f"Error: Unable to parse config file '{config_file_path}': {e}")
         sys.exit(1)
+
+def validate_gc_thresholds(min_threshold, max_threshold):
+    """
+    Validate that min thresholds are less than max thresholds.
+    
+    Args:
+        min_threshold: Tuple of (gen0, gen1, gen2) minimum values
+        max_threshold: Tuple of (gen0, gen1, gen2) maximum values
+    
+    Raises:
+        SystemExit: If validation fails
+    """
+    for i, (min_val, max_val) in enumerate(zip(min_threshold, max_threshold)):
+        if min_val >= max_val:
+            gen_name = ['gen0', 'gen1', 'gen2'][i]
+            logging.error(
+                f"Invalid GC thresholds for {gen_name}: "
+                f"min ({min_val}) must be less than max ({max_val})"
+            )
+            sys.exit(1)
+
 
 
 def execute_task(args, data_ingest, data_dump, doc_type=None, link=None):
@@ -234,6 +310,11 @@ def main():
     
     # Validate config file
     validate_config_file(args.config_file)
+    
+    # Parse and validate GC thresholds
+    min_threshold = parse_threshold_string(args.gc_min_threshold)
+    max_threshold = parse_threshold_string(args.gc_max_threshold)
+    validate_gc_thresholds(min_threshold, max_threshold)
     
     # Initialize adaptive GC controller
     gc_controller = None
@@ -324,7 +405,7 @@ def main():
     
     except KeyboardInterrupt:
         logging.info("\nOperation cancelled by user")
-        sys.exit(130)  # Standard exit code for SIGINT
+        sys.exit(signal.SIGINT)
     
     except FileNotFoundError as e:
         logging.error(f"Configuration file not found: {e}")
