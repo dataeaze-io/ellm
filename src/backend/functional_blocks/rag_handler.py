@@ -6,7 +6,6 @@ from src.backend.utils.get_regulators import get_regulators
 from src.backend.utils.db_ingestion_status import handle_textdb_failure
 
 from dynaconf import Dynaconf
-from langchain_classic.retrievers.document_compressors.chain_filter import LLMChainFilter
 
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
@@ -40,7 +39,6 @@ class DZRAGHandler:
         self.graph_db = graph_db
         self.session = session
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
-        self.document_compressor = LLMChainFilter.from_llm(self.generator)
 
     def parse_date(self, date_str):
     # Define possible date formats
@@ -94,7 +92,8 @@ class DZRAGHandler:
             token_threshold = self.cfg.get("COMPRESSION", {}).get("TOKEN_THRESHOLD", 15000)
             
             if enable_compression and total_tokens > token_threshold:
-
+                from langchain_classic.retrievers.document_compressors.chain_filter import LLMChainFilter
+                self.document_compressor = LLMChainFilter.from_llm(self.generator)
                 num_documents_to_compress = max(1, int(len(sorted_texts) * 0.5))
                 documents_to_compress = sorted_texts[-num_documents_to_compress:]
                 remaining_documents = sorted_texts[:-num_documents_to_compress]
