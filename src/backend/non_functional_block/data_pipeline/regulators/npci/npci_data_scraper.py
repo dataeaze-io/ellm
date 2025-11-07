@@ -96,7 +96,7 @@ class NpciDataScraper(AbstractDataScraper):
                 for overlay in overlays:
                     if overlay.is_displayed():
                         driver.execute_script("arguments[0].style.display = 'none';", overlay)
-            except:
+            except Exception:
                 pass
             
             driver.execute_script("window.scrollTo(0, 0);")
@@ -149,7 +149,7 @@ class NpciDataScraper(AbstractDataScraper):
                         # Clear logs
                         try:
                             driver.get_log('performance')
-                        except:
+                        except Exception:
                             pass
                         
                         # Click button

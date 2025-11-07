@@ -1,6 +1,5 @@
 import importlib
 import logging
-import traceback
 from threading import Lock
 from typing import Optional
 from typing import Any, Dict

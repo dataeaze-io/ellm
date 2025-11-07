@@ -1,8 +1,6 @@
-import time
 from flask import jsonify
 from azure.core.credentials import AzureKeyCredential
 from azure.search.documents import SearchClient
-from azure.search.documents.indexes import SearchIndexClient
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 logger = logger.bind(phase="application")

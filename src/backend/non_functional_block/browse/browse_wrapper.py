@@ -151,7 +151,7 @@ class DZDocumentBrowse:
                     logger.info(f"Date range filter returned {len(time_range_documents)} documents")
                     search_results.append(time_range_documents)
                 else:
-                    logger.warning(f"Date range filter returned no documents")
+                    logger.warning("Date range filter returned no documents")
 
             search_string = data.get("context")
             if search_string:

@@ -2,7 +2,6 @@ import copy
 import itertools
 import json
 import os
-import time
 
 from tenacity import RetryError
 from src.backend.utils.tracer import trace_datapipeline
@@ -86,7 +85,7 @@ class ChecklistProcessor:
             
             # Try to parse the corrected JSON
             corrected_data = json.loads(corrected_json)
-            logger.bind(phase="data_ingestion").info(f"JSON correction successful")
+            logger.bind(phase="data_ingestion").info("JSON correction successful")
             return corrected_data, True
             
         except Exception as correction_err:
@@ -281,7 +280,7 @@ class ChecklistProcessor:
                                 f"Validation error in span response on attempt {attempt+1}: {v}")
                             if attempt == max_retries:
                                 logger.bind(phase="data_ingestion").error(
-                                    f"Final validation failure for span response. Skipping this chunk.")
+                                    "Final validation failure for span response. Skipping this chunk.")
 
                     span_results_chunk = json.loads(span_response)#self.parse_response(span_response) #json.loads(self.extract_json(span_response))
                     if 'checklist' not in span_results_chunk:
@@ -340,7 +339,7 @@ class ChecklistProcessor:
                                 f"Validation error in steps response on attempt {attempt+1}: {v}")
                             if attempt == max_retries:
                                 logger.bind(phase="data_ingestion").error(
-                                    f"Final validation failure for steps response. Skipping this chunk."
+                                    "Final validation failure for steps response. Skipping this chunk."
                                 )
                     steps_results_chunk = json.loads(steps_response)#self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
                     # steps_results_chunk = {'checklist':[steps_results_chunk]}

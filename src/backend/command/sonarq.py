@@ -1,5 +1,4 @@
 import contextlib
-import time
 import logging
 import requests
 import re
@@ -334,17 +333,14 @@ class Sonarq(DZCommand):
         logger.bind(phase="application").info("Final payload for sonarq command :", payload, flush=True)
 
         # Call the Sonar API and measure latency
-        start_time = time.time()
         try:
             resp = requests.post(sonar_url, headers=headers, json=payload)
-            latency = time.time() - start_time
             data = resp.json()
             self.subscription_handler.log_tokens(response = data, feature='sonarq')
             content = data.get("choices", [])[0].get("message", {}).get("content", "")
             citations = data.get("citations", [])
         except Exception as e:
             logging.error(f"Error querying Sonar API: {e}")
-            latency = time.time() - start_time
             content = "No results found."
             citations = []
 
