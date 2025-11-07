@@ -91,7 +91,7 @@ class LocalstoreConnector(AbstractConnector):
                 text = page.get_text()
                 text_parts.append(text)
             return '\n'.join(text_parts) 
-        except Exception as e:
+        except Exception:
             return ""
         finally:
             doc.close()

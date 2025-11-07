@@ -57,7 +57,7 @@ class Comparedoc(DZCommand):
             # Handle validation errors specifically
             logging.error(f"Validation error in Comparedoc.run: {str(ve)}")
             return jsonify({"error": str(ve)}), 400
-        except Exception as e:
+        except Exception:
             logging.exception("Failed to initialize matcher/comparator/heading components.")
             return jsonify({"error": "Component initialization failed"}), 500
         

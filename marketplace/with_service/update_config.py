@@ -123,7 +123,7 @@ azure_config["TENANT_ID"] = tenantID
 azure_config["CLIENT_ID"] = clientID
 azure_config["CLIENT_SECRET"] = clientSecretKey
 azure_config["managedApplicationName"] = managedApplicationName
-azure_config["TOKEN_URL"] = f"http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
+azure_config["TOKEN_URL"] = "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
 azure_config["API_URL"] = "https://marketplaceapi.microsoft.com/api/usageEvent?api-version=2018-08-31"
 azure_config["POSTGRES_HOST"] = postgres_host
 azure_config["DOMAIN"] = dnsName

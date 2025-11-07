@@ -4,6 +4,7 @@ import base64
 import traceback
 from pdf2image import convert_from_path
 from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_pymupdf4llm import PyMuPDF4LLMLoader
 from langchain_community.docstore.document import Document
 import requests
 from typing import List, Dict, Any
@@ -623,8 +624,16 @@ class PDFProcessor:
         :return: True if scanned, False otherwise.
         """
         try:
-            # Attempt text extraction using PyMuPDFLoader
-            loader = PyMuPDFLoader(self.pdf_path)
+            extractor_name = self.config.get('PDF_PROCESSOR', {}).get('TEXT_EXTRACTOR_NAME', 'PyMuPDF')
+
+            if extractor_name == 'PyMuPDF4LLM':
+                logger.bind(phase="data_ingestion").info("Using PyMuPDF4LLMLoader for digital PDF text extraction.")
+                loader = PyMuPDF4LLMLoader(self.pdf_path)
+            else:
+                # Default to PyMuPDF
+                logger.bind(phase="data_ingestion").info("Using PyMuPDFLoader for digital PDF text extraction.")
+                loader = PyMuPDFLoader(self.pdf_path)
+                
             pages = loader.lazy_load()  # Returns a generator
             
             # Convert first 1-2 pages from generator to list
@@ -684,11 +693,21 @@ class PDFProcessor:
     
     def process_with_digital_pdf_loader(self):
         """
-        Process digital PDFs using PyMuPDFLoader.
+        Process digital PDFs using PyMuPDFLoader, PyMuPDF4LLMLoader based on config.
 
         :return: Extracted texts from the digital PDF.
         """
-        loader = PyMuPDFLoader(self.pdf_path)
+        # Get TEXT_EXTRACTOR_NAME from config, default to PyMuPDF if not specified
+        extractor_name = self.config.get('PDF_PROCESSOR', {}).get('TEXT_EXTRACTOR_NAME', 'PyMuPDF')
+
+        if extractor_name == 'PyMuPDF4LLM':
+            logger.bind(phase="data_ingestion").info("Using PyMuPDF4LLMLoader for digital PDF text extraction.")
+            loader = PyMuPDF4LLMLoader(self.pdf_path)
+        else:
+            # Default to PyMuPDF
+            logger.bind(phase="data_ingestion").info("Using PyMuPDFLoader for digital PDF text extraction.")
+            loader = PyMuPDFLoader(self.pdf_path)
+
         pages = loader.lazy_load()  # Returns a generator
         
         # Convert generator to list if you need to return all pages

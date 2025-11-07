@@ -11,7 +11,6 @@ import xxhash
 
 import nest_asyncio
 from pyppeteer import launch
-from selenium.webdriver.chrome.service import Service
 # import fitz
 import pymupdf as fitz
 import hashlib

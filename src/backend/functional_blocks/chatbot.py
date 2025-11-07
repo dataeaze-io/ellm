@@ -13,7 +13,6 @@ import toml
 import uuid
 import pytz
 from io import BytesIO
-import os
 from typing import Union
 import logging
 import base64
@@ -513,9 +512,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     domains.append(d)
             return jsonify({"domain": domains}), 200
             
-        except KeyError as e:
+        except KeyError:
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500
-        except Exception as e:
+        except Exception:
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500        
 
     def session_validation(self):

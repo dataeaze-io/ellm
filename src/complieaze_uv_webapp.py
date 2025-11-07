@@ -19,7 +19,6 @@ import os
 import daemon.pidfile
 from daemon import DaemonContext
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from pathlib import Path
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
@@ -279,26 +278,23 @@ def main():
     
     # Configure and start the application
     try:
-        if args.debug:
-            logger.bind(phase="application").info("Running in debug mode...")
-            app.run(host=args.host, port=args.port, debug=True)
-        else:
-            options = {
-                'bind': f'{args.host}:{args.port}',
-                'workers': args.workers,
-                'timeout': args.timeout,
-                'worker_class': 'sync',
-                'max_requests': 1000,
-                'max_requests_jitter': 100,
-                'preload_app': True,
-                'keepalive': 2,
-            }
-            
-            logger.bind(phase="application").info(f"Starting ELLM server on {args.host}:{args.port}")
-            logger.bind(phase="application").info(f"Workers: {args.workers}, Timeout: {args.timeout}s")
-            
-            # Start the Gunicorn server
-            StandaloneApplication(app, options).run()
+        
+        options = {
+            'bind': f'{args.host}:{args.port}',
+            'workers': args.workers,
+            'timeout': args.timeout,
+            'worker_class': 'sync',
+            'max_requests': 1000,
+            'max_requests_jitter': 100,
+            'preload_app': True,
+            'keepalive': 2,
+        }
+        
+        logger.bind(phase="application").info(f"Starting ELLM server on {args.host}:{args.port}")
+        logger.bind(phase="application").info(f"Workers: {args.workers}, Timeout: {args.timeout}s")
+        
+        # Start the Gunicorn server
+        StandaloneApplication(app, options).run()
             
     except KeyboardInterrupt:
         logger.bind(phase="application").info("\nShutting down...")

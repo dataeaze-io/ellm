@@ -22,7 +22,7 @@ import threading
 import asyncio
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict, Tuple
 import re
 from dataclasses import dataclass
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
@@ -440,7 +440,6 @@ class DatabaseRestoreManager:
         logger.info(f"Restore attempt for regulator: {regulator}")
         
         # Wait for resources before attempting
-        stats = self.resource_monitor.get_system_stats()
         required_memory = self.estimate_memory_requirement(dump_size_gb)
         
         if not self.wait_for_resources(required_memory):
@@ -757,7 +756,7 @@ class DatabaseRestoreManager:
         logger.info(f"Total execution time: {total_duration:.2f} seconds ({total_duration/60:.1f} minutes)")
         
         # SJF scheduling effectiveness
-        logger.info(f"Scheduling algorithm: SJF (Shortest Job First) for optimal resource utilization")
+        logger.info("Scheduling algorithm: SJF (Shortest Job First) for optimal resource utilization")
         
         # Calculate processing rates
         if successful_regulators:
@@ -781,7 +780,7 @@ class DatabaseRestoreManager:
         
         # System resource summary
         final_stats = self.resource_monitor.get_system_stats()
-        logger.info(f"\nFinal system state:")
+        logger.info("\nFinal system state:")
         logger.info(f"Memory usage: {final_stats['memory_percent']:.1f}%, Free: {final_stats['memory_free_gb']:.1f}GB")
         logger.info(f"CPU usage: {final_stats['cpu_percent']:.1f}% (High CPU usage is good for performance)")
         
@@ -812,7 +811,7 @@ class DatabaseRestoreManager:
                 f.write(f"Host: {self.host}:{self.port}\n")
                 f.write(f"Total execution time: {total_duration:.2f} seconds\n")
                 f.write(f"Total data size: {total_dump_size:.2f}GB\n")
-                f.write(f"Scheduling: SJF (Shortest Job First)\n\n")
+                f.write("Scheduling: SJF (Shortest Job First)\n\n")
                 
                 f.write("Regulator Results (SJF order):\n")
                 f.write("-" * 40 + "\n")
