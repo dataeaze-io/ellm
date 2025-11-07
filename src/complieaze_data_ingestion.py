@@ -4,6 +4,7 @@ ELLM Data Pipeline CLI Entry Point
 """
 
 import sys
+import os
 import signal
 from pathlib import Path
 import argparse
@@ -11,8 +12,11 @@ import toml
 import logging
 import pkgutil
 from tqdm import tqdm
+from dynaconf import Dynaconf
+import ray
 from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
 from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
+from src.backend.functional_blocks.rate_limiter import RateLimiterFactory
 from src.backend.utils.garbage_collector import AdaptiveGC, format_gc_stats, get_rss_bytes
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
@@ -98,11 +102,11 @@ Examples:
     )
     
     parser.add_argument(
-        "--doc-type", 
-        type=str, 
-        nargs="+", 
-        choices=["circulars", "master_circulars", "master_directions"], 
-        required=False, 
+        "--doc-type",
+        type=str,
+        nargs="+",
+        choices=["circulars", "master_circulars", "master_directions"],
+        required=False,
         help="Document types to process (for update_textdb task)"
     )
     
@@ -158,7 +162,15 @@ Examples:
     gc_group.add_argument("--gc-k-time", type=float, default=0.8, help=argparse.SUPPRESS)
     gc_group.add_argument("--gc-smoothing", type=float, default=0.5, help=argparse.SUPPRESS)
     gc_group.add_argument("--gc-change-cap", type=float, default=25.0, help=argparse.SUPPRESS)
-    
+
+    parser.add_argument(
+        "--mode",
+        type=str,
+        choices=["incremental", "full"],
+        default="full",
+        help="Ingestion mode: 'incremental' for single-threaded processing, 'full' for parallel processing (default: full)"
+    )
+
     return parser.parse_args()
 
 def parse_threshold_string(threshold_str):
@@ -345,9 +357,34 @@ def main():
         # Load configuration
         config = toml.load(args.config_file)
         
+        azure_config = Dynaconf(settings_files=[config["DATA_INGESTION"]["CONFIG_FILE"], config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
+
+        # Configure Ray and rate limiter based on mode
+        if args.mode == "incremental":
+            # Incremental mode: single-threaded, local rate limiter
+            num_cpus = azure_config['RAY']['INCREMENTAL_NUM_CPUS']            
+            use_ray_limiter = False
+            print(f"Running in INCREMENTAL mode: num_cpus={num_cpus}, use_ray={use_ray_limiter}")
+        else:
+            # Full mode: parallel processing, Ray-based rate limiter
+            # Calculate num_cpus based on available cores
+            total_cpus = os.cpu_count() or 1
+            # Use config value if available, otherwise use 80% of available cores (recommended for CPU-intensive tasks)
+            num_cpus = azure_config.get('RAY', {}).get('FULL_NUM_CPUS', max(1, int(total_cpus * 0.8)))
+            use_ray_limiter = True
+            print(f"Running in FULL mode: num_cpus={num_cpus} (total available: {total_cpus}), use_ray={use_ray_limiter}")
+
+        # Initialize Ray with calculated num_cpus
+        ray.init(ignore_reinit_error=True, num_cpus=num_cpus)
+
+        # Create rate limiter based on mode
+        rate_limiter = RateLimiterFactory.create_rate_limiter(
+            rpm=azure_config['RATE_LIMITER']['RATE_LIMITS'],
+            use_ray=use_ray_limiter
+        )
+        
         # Initialize data pipeline components
-        logging.info("Initializing data pipeline components...")
-        data_ingest = DataIngestion(config_data_ingestion=config)
+        data_ingest = DataIngestion(config_data_ingestion=config, rate_limiter=rate_limiter)
         data_dump = DataDumpIngest(config=config)
         
         # Get document types and regulator info from config
