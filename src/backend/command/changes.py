@@ -253,7 +253,7 @@ class Changes(DZCommand):
                     )
             else:
                 return check_graph_db_ingestion_status(kwargs)
-        except Exception as e:
+        except Exception:
             try:
                 session = kwargs["session"]
                 cfg = kwargs["cfg"]

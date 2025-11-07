@@ -79,7 +79,7 @@ def main():
     # Get configuration file paths
     source_file, secrets_file, azure_config_file, azure_home = get_config_paths(settings_vars)
     
-    print(f"\nUsing configuration paths:")
+    print("\nUsing configuration paths:")
     print(f"Source config: {source_file}")
     print(f"Secrets file: {secrets_file}")
     print(f"Azure config: {azure_config_file}")
@@ -201,7 +201,7 @@ def main():
     azure_config["CLIENT_ID"] = clientID
     azure_config["CLIENT_SECRET"] = clientSecretKey
     azure_config["RESOURCE_URI"] = f"/subscriptions/{subscriptionID}/resourceGroups/{resourceGroup}/providers/Microsoft.Solutions/applications/{applicationName}"
-    azure_config["TOKEN_URL"] = f"http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
+    azure_config["TOKEN_URL"] = "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
     azure_config["API_URL"] = "https://marketplaceapi.microsoft.com/api/usageEvent?api-version=2018-08-31"
     azure_config["POSTGRES_HOST"] = postgres_host
     azure_config["DOMAIN"] = dnsName
@@ -278,7 +278,7 @@ def main():
     print(f"✅ Updated {azure_config_file}")
     
     print("\n=== Configuration Generation Completed Successfully ===")
-    print(f"📁 Files updated:")
+    print("📁 Files updated:")
     print(f"   • {secrets_file}")
     print(f"   • {azure_config_file}")
     print(f"🏠 Base directory: {azure_home}")

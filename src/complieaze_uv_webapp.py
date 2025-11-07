@@ -19,7 +19,6 @@ import os
 import daemon.pidfile
 from daemon import DaemonContext
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from pathlib import Path
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
