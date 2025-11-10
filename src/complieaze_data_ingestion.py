@@ -110,59 +110,6 @@ Examples:
         help="Document types to process (for update_textdb task)"
     )
     
-    # Adaptive GC configuration arguments
-    gc_group = parser.add_argument_group('Adaptive GC Options')
-    gc_group.add_argument(
-        "--gc-target-rss-mb",
-        type=int,
-        default=2048,
-        help="Target RSS memory in MB (default: 2048 for 32GB VM)"
-    )
-    gc_group.add_argument(
-        "--gc-time-budget-pct",
-        type=float,
-        default=4.0,
-        help="GC time budget as percentage of wall-clock time (default: 4.0)"
-    )
-    gc_group.add_argument(
-        "--gc-check-interval",
-        type=float,
-        default=5.0,
-        help="GC adjustment check interval in seconds (default: 5.0)"
-    )
-    gc_group.add_argument(
-        "--gc-window-seconds",
-        type=int,
-        default=120,
-        help="GC time calculation window in seconds (default: 120)"
-    )
-    
-    gc_group.add_argument(
-        "--gc-min-threshold",
-        type=str,
-        default="200,10,10",
-        help="Minimum GC thresholds as 'gen0,gen1,gen2' (default: 200,10,10)"
-    )
-    
-    gc_group.add_argument(
-        "--gc-max-threshold",
-        type=str,
-        default="100000,1000,1000",
-        help="Maximum GC thresholds as 'gen0,gen1,gen2' (default: 100000,1000,1000)"
-    )
-    
-    gc_group.add_argument(
-        "--disable-adaptive-gc",
-        action="store_true",
-        help="Disable adaptive GC and use Python defaults"
-    )
-    
-    # Advanced GC tuning (hidden from main help)
-    gc_group.add_argument("--gc-k-mem", type=float, default=1.2, help=argparse.SUPPRESS)
-    gc_group.add_argument("--gc-k-time", type=float, default=0.8, help=argparse.SUPPRESS)
-    gc_group.add_argument("--gc-smoothing", type=float, default=0.5, help=argparse.SUPPRESS)
-    gc_group.add_argument("--gc-change-cap", type=float, default=25.0, help=argparse.SUPPRESS)
-
     parser.add_argument(
         "--mode",
         type=str,
@@ -243,6 +190,14 @@ def validate_gc_thresholds(min_threshold, max_threshold):
             )
             sys.exit(1)
 
+def load_gc_config(config_file):
+    """Load GC config from TOML file under [ADAPTIVE_GC]."""
+    try:
+        config = toml.load(config_file)
+        return config.get('ADAPTIVE_GC', {})
+    except Exception as e:
+        logging.warning(f"Failed to load GC config from {config_file}: {e}")
+        return {}
 
 
 def execute_task(args, data_ingest, data_dump, doc_type=None, link=None):
@@ -320,32 +275,51 @@ def main():
     # Parse command line arguments
     args = parse_args()
     
+     # Load config
+    config = toml.load(args.config_file)
+    
+    azure_config_path = config["DATA_INGESTION"]["CONFIG_FILE"]
+    
     # Validate config file
     validate_config_file(args.config_file)
     
+    # Load GC config from azure_config.toml
+    gc_config = load_gc_config(azure_config_path)
+    gc_enabled = gc_config.get('ENABLED', True)
+    gc_target_rss_mb = gc_config.get('TARGET_RSS_MB', 2048)
+    gc_time_budget_pct = gc_config.get('TIME_BUDGET_PCT', 4.0)
+    gc_check_interval = gc_config.get('CHECK_INTERVAL', 5.0)
+    gc_window_seconds = gc_config.get('WINDOW_SECONDS', 120)
+    gc_min_threshold_str = gc_config.get('MIN_THRESHOLD', "200,10,10")
+    gc_max_threshold_str = gc_config.get('MAX_THRESHOLD', "100000,1000,1000")
+    gc_k_mem = gc_config.get('K_MEM', 1.2)
+    gc_k_time = gc_config.get('K_TIME', 0.8)
+    gc_smoothing = gc_config.get('SMOOTHING', 0.5)
+    gc_change_cap = gc_config.get('CHANGE_CAP', 25.0)
+    
     # Parse and validate GC thresholds
-    min_threshold = parse_threshold_string(args.gc_min_threshold)
-    max_threshold = parse_threshold_string(args.gc_max_threshold)
+    min_threshold = parse_threshold_string(gc_min_threshold_str)
+    max_threshold = parse_threshold_string(gc_max_threshold_str)
     validate_gc_thresholds(min_threshold, max_threshold)
     
     # Initialize adaptive GC controller
     gc_controller = None
-    if not args.disable_adaptive_gc:
+    if gc_enabled:
         logging.info("="*70)
         logging.info("Initializing Adaptive Garbage Collection for ELLM Pipeline")
         logging.info("="*70)
         
         gc_controller = AdaptiveGC(
-            target_rss_mb=args.gc_target_rss_mb,
-            time_budget_pct=args.gc_time_budget_pct,
-            check_interval_s=args.gc_check_interval,
-            window_seconds=args.gc_window_seconds,
+            target_rss_mb=gc_target_rss_mb,
+            time_budget_pct=gc_time_budget_pct,
+            check_interval_s=gc_check_interval,
+            window_seconds=gc_window_seconds,
             min_threshold=min_threshold,
             max_threshold=max_threshold,
-            change_cap_pct=args.gc_change_cap,
-            k_mem=args.gc_k_mem,
-            k_time=args.gc_k_time,
-            smoothing=args.gc_smoothing,
+            change_cap_pct=gc_change_cap,
+            k_mem=gc_k_mem,
+            k_time=gc_k_time,
+            smoothing=gc_smoothing,
         )
         gc_controller.start()
         logging.info("Adaptive GC enabled and running")
