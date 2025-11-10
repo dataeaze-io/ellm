@@ -98,7 +98,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             if isinstance(data, HumanMessage):
                 data = [data]
                 
-            service_type = self._config["SERVICE_PROVIDER"]
+            service_type = self._config.get("FALLBACK", {}).get("SERVICE_PROVIDER", "openrouter")            
             provider_name = self._config.get("CEREBRAS", {}).get("PROVIDER", "cerebras")
             
             logger.bind(phase="data_ingestion").info(f"Invoking {provider_name} fallback model via {service_type}.")
@@ -121,10 +121,10 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             feature = self._config["DEFAULT"]["MODEL_NAME"]
             
         self._primary_feature = feature
-        
+        self._set_model(feature)
         # Set fallback feature - you can customize this logic
         # For now, assuming there's a CEREBRAS section in config
-        fallback_feature = "CEREBRAS"  # or derive from config
+        fallback_feature = "FALLBACK"  # or derive from config
         self._fallback_feature = fallback_feature
         
         try:
@@ -215,6 +215,13 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             
         # Save current state
         subscription_handler = self._subscription_handler  # Save subscription handler
+        fallback_timeout = self._fallback_timeout 
+        current_provider = self._current_provider
+        fallback_provider = self._fallback_provider
+        fallback_client = self._fallback_client
+        primary_feature = self._primary_feature
+        fallback_feature = self._fallback_feature
+        
         model_id = self._config[feature]["MODEL_NAME"]
         openai_api_key = self._config["AZURE"][feature]
         temperature = self._config[feature]["TEMPERATURE"]
@@ -249,4 +256,10 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         # Restore the saved values
         self.model_name = model_id
         self._config = config
-        self._subscription_handler = subscription_handler  # Restore subscription handler
+        self._subscription_handler = subscription_handler
+        self._fallback_timeout = fallback_timeout
+        self._current_provider = current_provider
+        self._fallback_provider = fallback_provider
+        self._fallback_client = fallback_client
+        self._primary_feature = primary_feature
+        self._fallback_feature = fallback_feature
