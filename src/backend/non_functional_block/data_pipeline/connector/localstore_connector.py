@@ -198,6 +198,7 @@ class LocalstoreConnector(AbstractConnector):
             # Read CSV efficiently
             metadata_df = pd.read_csv(self.csv_file_path)
             metadata_df['id'] = metadata_df['id'].astype(str)
+            metadata_df = metadata_df.fillna('NA')
             metadata_dict = {}
             for _, row in metadata_df.iterrows():
                 row_dict = row.to_dict()
