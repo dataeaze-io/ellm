@@ -28,11 +28,16 @@ sys.path.insert(0, str(current_dir))
 base_dir = str(Path.home())
 
 # Configuration files
-config_file = os.path.join(base_dir, "Dataeaze/marketplace/config/azure_config.toml")
-secret_config_file = os.path.join(base_dir, "Dataeaze/marketplace/config/.secrets.toml")
+config_file = os.path.join(base_dir, "config/azure_config.toml")
+secret_config_file = os.path.join(base_dir, "config/.secrets.toml")
 
 # Sanitize the secret config file path
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
+
+config = toml.load(config_file)
+gunicorn_cfg = config.get("GUNICORN", {})
+total_memory_mb = int(gunicorn_cfg.get("TOTAL_MEMORY_MB", 10240))
+memory_per_worker_mb = int(gunicorn_cfg.get("MEMORY_PER_WORKER_MB", 320))
 
 # Import the main application class
 try:
@@ -43,9 +48,15 @@ except ImportError as e:
     sys.exit(1)
 
 
+# def number_of_workers():
+#     """Calculate optimal number of workers based on CPU cores."""
+#     return (multiprocessing.cpu_count() * 2) + 1
+
 def number_of_workers():
-    """Calculate optimal number of workers based on CPU cores."""
-    return (multiprocessing.cpu_count() * 2) + 1
+    """Calculate optimal number of workers based on [GUNICORN] config."""
+    cores = multiprocessing.cpu_count()
+    return min((cores * 2) + 1, total_memory_mb // memory_per_worker_mb)
+
 
 
 class StandaloneApplication(gunicorn.app.base.BaseApplication):
@@ -266,7 +277,6 @@ def load_gc_config():
         dict: GC configuration dictionary with defaults if not found
     """
     try:
-        config = toml.load(config_file)
         return config.get('ADAPTIVE_GC', {})
     except Exception as e:
         logger.bind(phase="application").warning(f"Failed to load GC config from {config_file}: {e}")
@@ -404,9 +414,12 @@ def main():
             'bind': f'{args.host}:{args.port}',
             'workers': args.workers,
             'timeout': args.timeout,
-            'worker_class': 'sync',
-            'max_requests': 1000,
-            'max_requests_jitter': 100,
+            'worker_class': 'gevent',
+            'max_requests': 100,
+            'max_requests_jitter': 10,
+            'max_memory_per_worker': memory_per_worker_mb,  # MB
+            'worker_connections' : 1000,
+            'graceful_timeout' : 30,
             'preload_app': True,
             'keepalive': 2,
         }
