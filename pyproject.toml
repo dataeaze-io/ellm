@@ -89,6 +89,7 @@ dependencies = [
     "langchain-classic>=1.0.0",
     "langchain-text-splitters>=1.0.0",
     "pymupdf4llm>=0.0.27",
+    "gevent>=25.9.1",
 ]
 
 [project.optional-dependencies]
