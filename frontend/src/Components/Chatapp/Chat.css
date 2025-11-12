@@ -55,7 +55,7 @@ text-decoration: none !important;
 }
 .complieaze-logo{
 display: flex;
-width: 12vw;
+/* width: 12vw; */
 padding-left: 15px;
 background: white;
   flex-direction: column;
@@ -2477,7 +2477,7 @@ padding: 3px 6px;
 border-radius: 3px;
 }
 .header-container{
-  height: 7vh;
+  height: 8vh;
   display: flex;
     width: 100vw;
 }
