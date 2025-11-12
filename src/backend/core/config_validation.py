@@ -281,6 +281,24 @@ class DataIngestionETA(BaseModel):
     VECTOR_DATABASE: int
     GRAPH_DATABASE: int
     
+class GunicornConfig(BaseModel):
+    """Configuration for Gunicorn worker memory-based scaling"""
+    TOTAL_MEMORY_MB: int
+    MEMORY_PER_WORKER_MB: int
+
+    @field_validator("TOTAL_MEMORY_MB")
+    @classmethod
+    def validate_total_memory_mb(cls, v):
+        if v < 1024:
+            raise ValueError("TOTAL_MEMORY_MB must be at least 1024 (1GB)")
+        return v
+
+    @field_validator("MEMORY_PER_WORKER_MB")
+    @classmethod
+    def validate_memory_per_worker_mb(cls, v):
+        if v < 50:
+            raise ValueError("MEMORY_PER_WORKER_MB must be at least 50 MB")
+    
 class ConfigValidator(BaseModel):
     """Main configuration validator"""
     
@@ -346,6 +364,7 @@ class ConfigValidator(BaseModel):
     CONTACTUS: ContactUs
     TEMPLATES: Templates
     DATA_INGESTION_ETA: DataIngestionETA
+    GUNICORN: GunicornConfig
 
     @field_validator('TOKEN_USAGE_METRIC')
     @classmethod
