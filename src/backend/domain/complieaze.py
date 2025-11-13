@@ -152,27 +152,42 @@ class DzComplieaze(DZApplication):
             Response: The modified response object with CORS headers.
 
         """
-        trusted_origin = self.cfg["DOMAIN"]
-        origin = request.headers.get("Origin")
-        if origin == trusted_origin:
-            response.headers["Access-Control-Allow-Origin"] = origin
-        else:
-            response.headers["Access-Control-Allow-Origin"] = "null"  
+        trusted_origin = None
+        origin = None
+        csp_policy = None
+        try:
+            trusted_origin = self.cfg["DOMAIN"]
+            origin = request.headers.get("Origin")
+            if origin == trusted_origin:
+                response.headers["Access-Control-Allow-Origin"] = origin
+            else:
+                response.headers["Access-Control-Allow-Origin"] = "null"
 
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
-        csp_policy = (
-            "default-src 'self'; "
-            "script-src 'self' 'unsafe-eval';"
-            "style-src 'self' 'unsafe-inline'; "
-            "font-src 'self'; "
-            "object-src 'none'; "
-            "frame-ancestors 'none'; "
-            "img-src 'self' data:; "
-            "connect-src 'self'; "
-        )
-        response.headers["Content-Security-Policy-Report-Only"] = csp_policy
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            csp_policy = (
+                "default-src 'self'; "
+                "script-src 'self' 'unsafe-eval';"
+                "style-src 'self' 'unsafe-inline'; "
+                "font-src 'self'; "
+                "object-src 'none'; "
+                "frame-ancestors 'none'; "
+                "img-src 'self' data:; "
+                "connect-src 'self'; "
+            )
+            response.headers["Content-Security-Policy-Report-Only"] = csp_policy
 
-        return response
+            # Clean up temporary objects before returning
+            del trusted_origin, origin, csp_policy
+            return response
+        except Exception:
+            # Clean up on exception
+            if trusted_origin is not None:
+                del trusted_origin
+            if origin is not None:
+                del origin
+            if csp_policy is not None:
+                del csp_policy
+            raise
     
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
@@ -191,7 +206,10 @@ class DzComplieaze(DZApplication):
 
     def authentication_type(self: "DzComplieaze"):
         authentication_type = session.get("login_type", "")
-        return jsonify({"authentication_type": authentication_type})
+        result = jsonify({"authentication_type": authentication_type})
+        # Clean up after use
+        del authentication_type
+        return result
 
     def register_validation(self: "DzComplieaze") -> None:
         self.app.route("/validation", methods = ["GET","POST"])(self.validation)
@@ -296,11 +314,20 @@ class DzComplieaze(DZApplication):
             Response: JSON response indicating the result of the operation.
 
         """
-        data = request.json
-        session["context_document"] = data.get("circularName")
-        session["context_date"] = data.get("circularDate")
+        data = None
+        try:
+            data = request.json
+            session["context_document"] = data.get("circularName")
+            session["context_date"] = data.get("circularDate")
 
-        return jsonify(message="Session variable set")
+            # Clean up temporary object before returning
+            del data
+            return jsonify(message="Session variable set")
+        except Exception:
+            # Clean up on exception
+            if data is not None:
+                del data
+            raise
     def admin_page(self: "DzComplieaze") -> None:
         """Render the index page.
 
@@ -377,21 +404,41 @@ class DzComplieaze(DZApplication):
             raise FileNotFoundError(msg)
     
     def generate_token(self):
-        with contextlib.suppress(Exception):
-            try:
-                email = session["profile"].get("email")
-            except KeyError:
-                return jsonify({"token": "Unable to generate token. Please try again."})           
+        email = None
+        payload = None
+        secret_key = None
+        token = None
+        try:
+            with contextlib.suppress(Exception):
+                try:
+                    email = session["profile"].get("email")
+                except KeyError:
+                    # Clean up before returning on error
+                    del email, payload, secret_key, token
+                    return jsonify({"token": "Unable to generate token. Please try again."})
 
-        payload = {
-            "username": email,
-            "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
-        }
-        secret_key = "dummy_key"
-        if session["login_type"] == "Microsoft":
-            token = session['id_token']
-        else:
-            token = jwt.encode(payload, secret_key, algorithm="HS256")
-        return jsonify({"token": token})
+            payload = {
+                "username": email,
+                "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
+            }
+            secret_key = "dummy_key"
+            if session["login_type"] == "Microsoft":
+                token = session['id_token']
+            else:
+                token = jwt.encode(payload, secret_key, algorithm="HS256")
+            # Clean up temporary objects before returning
+            del email, payload, secret_key
+            return jsonify({"token": token})
+        except Exception:
+            # Clean up on exception
+            if email is not None:
+                del email
+            if payload is not None:
+                del payload
+            if secret_key is not None:
+                del secret_key
+            if token is not None:
+                del token
+            raise
     def get_application(self):
         return self.app

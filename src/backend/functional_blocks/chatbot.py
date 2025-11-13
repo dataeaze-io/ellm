@@ -494,17 +494,43 @@ class DZCompliEazeChatBot(DzChatBot):
 
             
     def get_questions(self):
-        if self.session.get("topics") and len(self.session["topics"]) > 0:
-            regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
-        else:
-            regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
-        placeholders = ",".join([f":reg{i}" for i in range(len(regulator_list))])
-        query = f"""SELECT question, regulator FROM questions WHERE regulator IN ({placeholders});"""
-        params = {f"reg{i}": reg for i, reg in enumerate(regulator_list)}
-        result = self.text_db.execute_query(query, params)
-        return jsonify(result)
+        regulator_list = None
+        placeholders = None
+        query = None
+        params = None
+        result = None
+        try:
+            if self.session.get("topics") and len(self.session["topics"]) > 0:
+                regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
+            else:
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
+            placeholders = ",".join([f":reg{i}" for i in range(len(regulator_list))])
+            query = f"""SELECT question, regulator FROM questions WHERE regulator IN ({placeholders});"""
+            params = {f"reg{i}": reg for i, reg in enumerate(regulator_list)}
+            result = self.text_db.execute_query(query, params)
+            # Clean up temporary objects before returning
+            del regulator_list, placeholders, query, params
+            return jsonify(result)
+        except Exception:
+            # Clean up on exception
+            if regulator_list is not None:
+                del regulator_list
+            if placeholders is not None:
+                del placeholders
+            if query is not None:
+                del query
+            if params is not None:
+                del params
+            if result is not None:
+                del result
+            raise
 
     def get_perplexity_domain(self):
+        domains = None
+        query = None
+        results = None
+        d = None
+        
         try:
             # Query to get website domains (URLs) from organizations table
             domains = []
@@ -514,11 +540,31 @@ class DZCompliEazeChatBot(DzChatBot):
                 for i in results:
                     d = i['domain']
                     domains.append(d)
+            # Clean up temporary objects before returning
+            del query, results, d
             return jsonify({"domain": domains}), 200
             
         except KeyError:
+            # Clean up on exception
+            if domains is not None:
+                del domains
+            if query is not None:
+                del query
+            if results is not None:
+                del results
+            if d is not None:
+                del d
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500
         except Exception:
+            # Clean up on exception
+            if domains is not None:
+                del domains
+            if query is not None:
+                del query
+            if results is not None:
+                del results
+            if d is not None:
+                del d
             return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500        
 
     def session_validation(self):
@@ -1154,6 +1200,20 @@ class DZCompliEazeChatBot(DzChatBot):
         Raises:
             ValueError: If document names are missing or document content is empty/invalid.
         """
+        doc_compare_folder_path = None
+        document1_content = None
+        document2_content = None
+        doc1_id = None
+        doc2_id = None
+        existing_result = None
+        current_time_ist = None
+        username = None
+        document1_path = None
+        document2_path = None
+        task_id = None
+        future_doc1 = None
+        future_doc2 = None
+
         # Ensure both document names are provided
         if not doc1_name or not doc2_name:
             raise ValueError("Both document names are required")
@@ -1223,7 +1283,11 @@ class DZCompliEazeChatBot(DzChatBot):
             document2_path, _ = future_doc2.result()
         
         logger.info("Both documents processed successfully!")
-        return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path, task_id)
+        result = ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path, task_id)
+        # Clean up large binary content and temporary objects
+        del document1_content, document2_content, doc_compare_folder_path, existing_result
+        del current_time_ist, username, future_doc1, future_doc2
+        return result
 
     def get_username(self):
         return self.session.get("email")
@@ -1307,28 +1371,62 @@ class DZCompliEazeChatBot(DzChatBot):
             return jsonify({"error": str(e)}), 500
 
     def highlight_bbox_on_page(self, id:str, page_num:int, bbox:list) -> Image.Image:
-        data = self.text_db.execute_query(f"select content from docdata where id = '{id}'")
-        if len(data) > 0:
-            data = data[0].get("content", None)
-        else:
-            data = None
-        if data:
-            doc = fitz.open(stream=bytes(data), filetype="pdf")
-        else:
-            raise ValueError(f"No content found in database for id: {id}")
-        assert page_num > 0 and page_num <= len(doc), f"Page number {page_num} is out of range for document with id {id}"
-        page = doc[page_num-1]
+        data = None
+        doc = None
+        page = None
+        mat = None
+        pix = None
+        img_data = None
+        image = None
+        img_io = None
+        img_bytes = None
+        img_base64 = None
+        try:
+            data = self.text_db.execute_query(f"select content from docdata where id = '{id}'")
+            if len(data) > 0:
+                data = data[0].get("content", None)
+            else:
+                data = None
+            if data:
+                doc = fitz.open(stream=bytes(data), filetype="pdf")
+            else:
+                raise ValueError(f"No content found in database for id: {id}")
+            assert page_num > 0 and page_num <= len(doc), f"Page number {page_num} is out of range for document with id {id}"
+            page = doc[page_num-1]
 
-        mat = fitz.Matrix(2, 2) 
-        pix = page.get_pixmap(matrix=mat)
-        img_data = pix.tobytes("png")
-        image = Image.open(io.BytesIO(img_data))
-        img_io = io.BytesIO()
-        image.save(img_io, format='PNG')
-        img_io.seek(0)
-        img_bytes = img_io.read()
-        img_base64 = base64.b64encode(img_bytes).decode('utf-8')
-        return img_base64 
+            mat = fitz.Matrix(2, 2)
+            pix = page.get_pixmap(matrix=mat)
+            img_data = pix.tobytes("png")
+            image = Image.open(io.BytesIO(img_data))
+            img_io = io.BytesIO()
+            image.save(img_io, format='PNG')
+            img_io.seek(0)
+            img_bytes = img_io.read()
+            img_base64 = base64.b64encode(img_bytes).decode('utf-8')
+            # Clean up large binary objects and image data before returning
+            del data, doc, page, mat, pix, img_data, image, img_io, img_bytes
+            return img_base64
+        except Exception:
+            # Clean up on exception
+            if data is not None:
+                del data
+            if doc is not None:
+                del doc
+            if page is not None:
+                del page
+            if mat is not None:
+                del mat
+            if pix is not None:
+                del pix
+            if img_data is not None:
+                del img_data
+            if image is not None:
+                del image
+            if img_io is not None:
+                del img_io
+            if img_bytes is not None:
+                del img_bytes
+            raise 
 
     def _find_direct_matches(self, bbox_list: List[Tuple[List[int], str]], target_span: str) -> Dict:
         matches = []
@@ -1350,19 +1448,41 @@ class DZCompliEazeChatBot(DzChatBot):
             return {}
 
     def get_highlight_page(self, id:str, page_num:int, target_span:str) -> Image.Image:
-        data = self.text_db.execute_query(f"select meta from docmeta where id = '{id}'")
-        if len(data) > 0:
-            data = data[0].get("meta", {})
-        else:
-            raise ValueError(f"No meta found in database for id: {id}")
-        bboxes = data.get("bboxes", {})
-        if str(page_num) not in bboxes:
-            raise ValueError(f"No bboxes found for page {page_num} in document with id {id}")
-        tups = bboxes[f"{page_num}"]
-        match = self._find_direct_matches(tups, target_span)
-        bbox = match['bbox']
-        image = self.highlight_bbox_on_page(id, page_num, bbox)
-        return {"image": image, "bbox": bbox, "matched_text": match['text']}
+        data = None
+        bboxes = None
+        tups = None
+        match = None
+        bbox = None
+        image = None
+        try:
+            data = self.text_db.execute_query(f"select meta from docmeta where id = '{id}'")
+            if len(data) > 0:
+                data = data[0].get("meta", {})
+            else:
+                raise ValueError(f"No meta found in database for id: {id}")
+            bboxes = data.get("bboxes", {})
+            if str(page_num) not in bboxes:
+                raise ValueError(f"No bboxes found for page {page_num} in document with id {id}")
+            tups = bboxes[f"{page_num}"]
+            match = self._find_direct_matches(tups, target_span)
+            bbox = match['bbox']
+            image = self.highlight_bbox_on_page(id, page_num, bbox)
+            # Clean up temporary objects before returning
+            del data, bboxes, tups, match, bbox
+            return {"image": image, "bbox": bbox, "matched_text": match['text']}
+        except Exception:
+            # Clean up on exception
+            if data is not None:
+                del data
+            if bboxes is not None:
+                del bboxes
+            if tups is not None:
+                del tups
+            if match is not None:
+                del match
+            if bbox is not None:
+                del bbox
+            raise
     
     # Detect file format from binary content (PDF and Word only)
     def detect_supported_file_format(self,binary_content):
