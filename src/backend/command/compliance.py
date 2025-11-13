@@ -188,7 +188,17 @@ class Compliance(DZCommand):
                 "content":{
                         "asstresponse": "No compliance circulars found",
                         }})
-
+        finally:
+            # ---- Memory cleanup for large dataframes, lists, query results ----
+            for var in [
+                "metadatas", "metadata_df", "latest_rows", "dic",
+                "circular_list", "date_list", "title_list",
+                "deadline_list", "status_list", "recipient_list",
+                "sender_list", "pdf_url_list"
+            ]:
+                if var in locals():
+                    del locals()[var]
+                    
     def response_jsonify(self: Compliance, assistant_response: tuple) -> jsonify:
         """Format the response data into a JSON format.
 

@@ -103,23 +103,78 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             Redirect: Redirects the user to the index page after logout.
 
         """
+        access_token = None
+        username = None
         try:
             session = self.session
-            access_token = self.session['microsoft_token']
+            username = self.session.get("email","")
+            access_token = self.session.get('microsoft_token')
+
             if access_token:
                 params = {"token": access_token}
-                requests.get(self.revoke_endpoint, params=params)
-            username = self.session.get("email","")
+                try:
+                    requests.get(self.revoke_endpoint, params=params, timeout=5)
+                except requests.exceptions.RequestException as req_err:
+                    logger.error(f"Failed to revoke token: {req_err}")
+
+            email = session.get("email", "")
+
+            # Clear chatbot resources if chat_bot exists
+            if hasattr(self.app, 'chat_bot'):
+                chat = self.app.chat_bot
+
+                # Clear chatbot per-user variables
+                if hasattr(chat, "session"):
+                    try:
+                        for key in list(chat.session.keys()):
+                            chat.session.pop(key, None)
+                    except Exception as clear_err:
+                        logger.error(f"Error clearing chat session: {clear_err}")
+
+                # Clear per-user RAG cache
+                if hasattr(chat, "rag") and hasattr(chat.rag, "cache"):
+                    try:
+                        chat.rag.cache.clear()
+                    except Exception as clear_err:
+                        logger.error(f"Error clearing RAG cache: {clear_err}")
+
+                # Clear per-user chat history
+                if hasattr(chat, "chat_history"):
+                    try:
+                        chat.chat_history.clear_user_history(email)
+                    except Exception as clear_err:
+                        logger.error(f"Error clearing chat history: {clear_err}")
+
+                # Clear doc compare temps
+                if hasattr(chat, "doc_compare_handler"):
+                    try:
+                        chat.doc_compare_handler.clear_temp_for_user(email)
+                    except Exception as clear_err:
+                        logger.error(f"Error clearing doc compare temps: {clear_err}")
+
             self.audit.handle_logout(username, None, access_token)
+
             session.clear()
             response = redirect(url_for("index"))
             response.delete_cookie("microsoft-login-session")
             response.set_cookie("session", "", expires=0)
             return response
-        except KeyError as e:
-            username = self.session.get("email","")
-            self.audit.handle_logout(username, e, access_token)
-            return f"Error in logout: {e}"
+        except Exception as e:
+            logger.error(f"Error during logout: {e}", exc_info=True)
+            if username is None:
+                username = self.session.get("email","")
+
+            # Convert exception to string for database storage
+            error_message = str(e)
+            self.audit.handle_logout(username, error_message, access_token)
+
+            # Still attempt to clear session even on error
+            try:
+                self.session.clear()
+            except:
+                pass
+
+            return jsonify({"error": f"Error in logout: {error_message}"}), 500
 
     def authorize_microsoft(self):
         """Handle the response after successful authorization from Microsoft."""

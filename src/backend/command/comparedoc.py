@@ -52,6 +52,7 @@ class Comparedoc(DZCommand):
                 self._clean_doc_names()
                 self.audit_document_access()
                 response = self.initiate_comparison()
+                self._cleanup_context(kwargs)
                 return response, 202
         except ValueError as ve:
             # Handle validation errors specifically
@@ -60,6 +61,14 @@ class Comparedoc(DZCommand):
         except Exception:
             logging.exception("Failed to initialize matcher/comparator/heading components.")
             return jsonify({"error": "Component initialization failed"}), 500
+    
+    def _cleanup_context(self: "Comparedoc",context) -> None:
+        del context['generator']
+        del context['upload_cfg']
+        del context['cfg']
+        del context['session']
+        del context['text_db']
+        del context['audit']
         
     def _initialize_context(self: "Comparedoc", context: Mapping) -> None:
         """Initialize required attributes from input kwargs."""
@@ -413,7 +422,7 @@ class Comparedoc(DZCommand):
             # Initialize document handlers
             self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
             self.comparator = ClauseComparator(generator=self.generator, cfg=self.cfg)
-            self.heading = AddHeader(generator=self.generator)
+            # self.heading = AddHeader(generator=self.generator)
             self.table_extract = TableExtract(cfg,self.generator)
             doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path,task_tmp_dir = self.extract_clause(doc1_id,text_db,cfg,result_dir)
             doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path,task_tmp_dir = self.extract_clause(doc2_id,text_db,cfg,result_dir)
@@ -421,7 +430,13 @@ class Comparedoc(DZCommand):
             df = self.comparator.get_differences(df,matched_ids,unmatched_doc2,
                                                 doc1_json_file_path,doc2_json_file_path,
                                                 doc1_local_pdf_path,doc2_local_pdf_path)
+            
+            del self.comparator
             df = self.matcher.compute_cdist_scores_rowwise(df)
+            
+            del self.matcher
+            # delete self.matcher
+
             df2 = pd.concat([df, df_exact_matching], ignore_index=True)
             rename_dict = {
                     "Heading" : "section_name",
@@ -437,6 +452,8 @@ class Comparedoc(DZCommand):
             # Step: Process table from input document
             extracted_table = self.table_extract.extract_table_content_difference_for_all_tables(doc1_json_file_path,doc2_json_file_path,doc1_local_pdf_path,doc2_local_pdf_path)
             
+            del self.table_extract
+            
             # Response from above method: idx, img, status, difference
             df12 = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
             df12, df_exact_matching = self.ensure_clause_id_column(
@@ -446,7 +463,8 @@ class Comparedoc(DZCommand):
                     doc1_col="doc1",
                     clause_id_col="clause_id",
                 )
-       
+
+            del df_exact_matching
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             if 'clause_id' in df12.columns:
                 df12['clause_id'] = df12['clause_id'].astype(str)
@@ -485,11 +503,30 @@ class Comparedoc(DZCommand):
             end_time = datetime.now().strftime('%H:%M:%S')
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed',end_time)
         finally:
+            del doc1_table_placeholder_in_para_list
+            del doc2_table_placeholder_in_para_list
+            del doc1_data
+            del doc2_data
+            del doc1_analyze_read_result
+            del doc2_analyze_read_result
+            del df
+            del df12
+            del final_df
+            del pages_base64
+            del update_payload
+            del doc1_page_dimensions
+            del doc2_page_dimensions
+            del doc1_image_paths
+            del doc2_image_paths
+            del doc1_local_pdf_path
+            del doc2_local_pdf_path
+
             # Cleanup temp dir recursively
             if task_tmp_dir and os.path.exists(task_tmp_dir):
                 import shutil
                 shutil.rmtree(task_tmp_dir, ignore_errors=True)
                 logging.info(f"Cleaned up temp dir: {task_tmp_dir}")
+                
             
     def sort_by_page_then_clause(self: "Comparedoc",df):
         """

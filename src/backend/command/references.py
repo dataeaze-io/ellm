@@ -224,8 +224,10 @@ class References(DZCommand):
                     }
 
                     result_json["referredDocuments"].append(referred_document)
-
+                del record
                 result_json["circular"].append(current_document)
+                
+                del data
 
                 return jsonify(
                     {
@@ -260,6 +262,10 @@ class References(DZCommand):
                     },
                 },
             )
+        finally:
+            for var in ["data", "record", "result_json"]:
+                if var in locals():
+                    del locals()[var]
 
     def __init__(self: "References", rule, methods,
                  *args: Sequence, **kwargs: Mapping) -> None:
