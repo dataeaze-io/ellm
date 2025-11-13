@@ -3,6 +3,9 @@
 ELLM Web Application Entry Point with Temporal worker
 """
 
+from gevent import monkey
+monkey.patch_all()
+
 import sys
 from pathlib import Path
 import multiprocessing
