@@ -57,6 +57,10 @@ Environment=HOME=${HOME_DIR}
 Environment=PATH=${VENV_PATH}/bin:${HOME_DIR}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=${WRAPPER}
 Restart=always
+LimitAS=10240M
+LimitRSS=10240M
+MemoryMax=12G 
+MemoryLimit=12G
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=complieaze-webapp

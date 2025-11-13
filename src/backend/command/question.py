@@ -114,6 +114,10 @@ class Question(DZCommand):
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
+            
+            # ---- DELETE LARGE OBJECT docs ----
+            del docs
+            
             return self.response_jsonify(
                 [
                     response,
@@ -150,7 +154,11 @@ class Question(DZCommand):
                 },
             },
             )
-
+        finally:
+            for var in ["docs", "response", "citation"]:
+                if var in locals():
+                    del locals()[var]
+                    
     def response_jsonify(self, assistant_response):
         """Formats the response data into JSON format.
 
@@ -343,6 +351,16 @@ class Question(DZCommand):
                     combined_doc_names.extend(doc_names_with_hyphens)
                     combined_doc_ids.extend([doc_id for doc_id in doc_ids_with_hyphens if doc_id])
 
+                    # ---- Delete large intermediates ----
+                    del page_ids_with_hyphens
+                    del doc_ids_with_hyphens
+                    del page_meta_with_hyphens
+                    del doc_meta_with_hyphens
+                    del page_nums_with_hyphens
+                    del doc_names_with_hyphens
+                    del date_with_hyphens
+                    del show_path_with_hyphens
+
                 except Exception as e:
                     logger.error(f"Error processing chunk_ids_with_hyphens: {e}")
 
@@ -391,6 +409,10 @@ class Question(DZCommand):
                     combined_doc_names.extend(doc_names_without_hyphens)
                     combined_doc_ids.extend(chunk_ids_without_hyphens)
 
+                    del doc_meta_without_hyphens
+                    del show_path_without_hyphens
+                    del date_without_hyphens
+                    del doc_names_without_hyphens
                 except Exception as e:
                     logger.error(f"Error processing chunk_ids_without_hyphens: {e}")
 
@@ -482,6 +504,15 @@ class Question(DZCommand):
                     combined_doc_names.extend(doc_names_with_one_hyphen)
                     combined_doc_ids.extend([doc_id for doc_id in doc_ids_with_one_hyphen if doc_id])
 
+                    # ---- Delete large intermediates ----
+                    del doc_ids_with_one_hyphen
+                    del chunk_meta_with_one_hyphen
+                    del doc_meta_with_one_hyphen
+                    del page_nums_with_one_hyphen
+                    del doc_names_with_one_hyphen
+                    del date_with_one_hyphen
+                    del show_path_with_one_hyphen
+
                 except Exception as e:
                     logger.error(f"Error processing chunk_ids_with_one_hyphen: {e}")
 
@@ -493,6 +524,21 @@ class Question(DZCommand):
             logger.error(f"Error in get_citation: {e}")
 
             return ("", [], [], [], [], [])
+        finally:
+            for var in [
+                "page_ids_with_hyphens", "doc_ids_with_hyphens",
+                "page_meta_with_hyphens", "doc_meta_with_hyphens",
+                "page_nums_with_hyphens", "doc_names_with_hyphens",
+                "date_with_hyphens", "show_path_with_hyphens",
+                "doc_meta_without_hyphens", "show_path_without_hyphens",
+                "date_without_hyphens", "doc_names_without_hyphens",
+                "doc_ids_with_one_hyphen", "chunk_meta_with_one_hyphen",
+                "doc_meta_with_one_hyphen", "page_nums_with_one_hyphen",
+                "doc_names_with_one_hyphen", "date_with_one_hyphen",
+                "show_path_with_one_hyphen",
+            ]:
+                if var in locals():
+                    del locals()[var]
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
         """Highlights the relevant text chunk in the PDF document.

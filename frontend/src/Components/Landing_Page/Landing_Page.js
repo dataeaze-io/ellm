@@ -182,22 +182,21 @@ function LandingPage() {
             </h1>
             <div className="col-12 cardProperty">
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">Accelerate Compliance Audits</p>
                 <div className="cardDarktext col-3">
-                  Save time in search of regulatory compliance documents by 80%
+                Cut document review time from 200 hours to just 1 hour — for large (1000+) page regulations.
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">Stay Continuously Compliant</p>
                 <div className="cardDarktext col-3">
-                  Get 360 degree summary of a given compliance document
+                Stay ahead of every regulatory change with automated regulatory data pipeline.
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">Optimize Operations</p>
                 <div className="cardDarktext col-3">
-                  Access and analyse thousands of compliance circulars and
-                  documents
+                Leverage Gen AI-driven tools built specifically to enhance accuracy and efficiency in audit and compliance workflows.
                 </div>
               </div>
             </div>

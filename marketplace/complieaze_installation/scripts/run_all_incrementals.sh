@@ -88,6 +88,13 @@ run_incremental_ingestion() {
         bash "$SCRIPTS_PATH/incremental_data_ingestion.sh" "$reg" "$config_path" >> "$LOG_FILE" 2>&1
         local exit_code=$?
 
+        # Send recent log output to journald (Cockpit Logs)
+        if [[ -f "$AZURE_HOME/logs/${reg,,}pipeline$(date +%Y%m%d).log" ]]; then
+            /usr/bin/logger -t "pipeline_${reg,,}" --file "$AZURE_HOME/logs/${reg,,}pipeline$(date +%Y%m%d).log"
+        else
+            /usr/bin/logger -t "pipeline_${reg,,}" "No regulator-specific log found for $reg."
+        fi
+
         if [[ $exit_code -eq 0 ]]; then
             log "✅ Completed ingestion for: $reg - $(date)"
         else

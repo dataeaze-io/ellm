@@ -1649,37 +1649,40 @@ useEffect(() => {
   //   setChatPlaceholder(placeholderText);
   // };
  
+  const fuseAll = useMemo(() => {
+    const allSuggestions = [...filteredSuggestions, ...questionSuggestions];
+    return new Fuse(allSuggestions.map(t => ({ text: t })), {
+      keys: ["text"],
+      threshold: config.AutosuggestionThreshold,
+    });
+  }, [filteredSuggestions, questionSuggestions, config.AutosuggestionThreshold]);
+  
 
   const runSearch = useCallback(
     debounce((text, setFiltered) => {
-      let filtered = [];
-  
       const lowerText = text.toLowerCase().trim();
+      if (!lowerText) {
+        setFiltered([]);
+        return;
+      }
   
       if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
         const keyword = lowerText.replace("/summary", "").trim();
   
-        const fuse = new Fuse(
+        const fuseSummary = new Fuse(
           circularSuggestions.map(t => ({ text: t })),
           { keys: ["text"], threshold: config.AutosuggestionThreshold }
         );
-  
-        const results = fuse.search(keyword);
-        filtered = results.map(r => r.item.text);
-      } 
-      else {
-        // 👇 include both filteredSuggestions and questionSuggestions
-        const allSuggestions = [...filteredSuggestions, ...questionSuggestions];
-  
-        filtered = allSuggestions.filter((s) =>
-          s.toLowerCase().includes(lowerText)
-        );
+        const results = fuseSummary.search(keyword);
+        setFiltered(results.map(r => r.item.text));
+      } else {
+        const results = fuseAll.search(lowerText);
+        setFiltered(results.map(r => r.item.text));
       }
-  
-      setFiltered(filtered);
     }, 200),
-    [circularSuggestions, questionSuggestions, filteredSuggestions, config.AutosuggestionThreshold]
+    [circularSuggestions, fuseAll]
   );
+  
   
 
 const handleInputChange = (event) => {

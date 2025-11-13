@@ -11,14 +11,13 @@ import time
 import threading
 from collections import deque
 import math
-import logging
 from typing import Tuple, Dict, Any, Optional
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 __version__ = "1.0.0"
 __all__ = ['AdaptiveGC', 'get_rss_bytes', 'GCTimer', 'format_gc_stats']
 
-log = logging.getLogger("ellm.gc")
-
+logger =  logger.bind(phase="application")
 
 # ============================================================================
 # Memory Measurement
@@ -217,7 +216,7 @@ class AdaptiveGC:
         Args:
             daemon: Whether the controller thread should be a daemon thread
         """
-        log.info(
+        logger.info(
             "Starting AdaptiveGC: target_rss=%d MB, time_budget=%.2f%%, "
             "check_interval=%.1fs, base_thresholds=%s",
             self.target_rss >> 20, 
@@ -241,19 +240,21 @@ class AdaptiveGC:
         Args:
             timeout: Maximum time to wait for thread to stop (seconds)
         """
-        log.info("Stopping AdaptiveGC controller...")
+        logger.info("Stopping AdaptiveGC controller...")
         self._stop.set()
         self._timer.detach()
         if self._thread:
             self._thread.join(timeout=timeout)
             if self._thread.is_alive():
-                log.warning("AdaptiveGC thread did not stop within timeout")
-        log.info("AdaptiveGC stopped. Total adjustments: %d", self._adjustment_count)
+                logger.warning("AdaptiveGC thread did not stop within timeout")
+        logger.info("AdaptiveGC stopped. Total adjustments: %d", self._adjustment_count)
 
     def _run(self) -> None:
         """Main loop for the controller thread."""
         while not self._stop.is_set():
+            # time.sleep(self.check_interval_s)
             time.sleep(self.check_interval_s)
+            
             if not self._stop.is_set():
                 self._adjust_once()
 
@@ -302,7 +303,7 @@ class AdaptiveGC:
             gc.set_threshold(*proposed)
             self._adjustment_count += 1
             
-            log.info(
+            logger.info(
                 "AdaptiveGC adjustment #%d: rss=%0.1f MB (target=%d MB), "
                 "GC%%=%0.2f (budget=%0.2f%%) scale=%.3f thresholds %s → %s",
                 self._adjustment_count,
@@ -318,14 +319,17 @@ class AdaptiveGC:
         # Force collection if gen0 counter exceeded threshold
         counts = gc.get_count()
         th = gc.get_threshold()
-        if any(counts[i] >= th[i] for i in range(len(counts))):
-            t0 = time.perf_counter()
-            n = gc.collect()
-            dt = time.perf_counter() - t0
-            log.debug(
-                "AdaptiveGC: forced gc.collect(); collected=%d objects in %.3fs", 
-                n, dt
-            )
+        logger.info("GC counts:",counts," thresholds:",th)
+        # if any(counts[i] >= th[i] for i in range(len(counts))):
+        t0 = time.perf_counter()
+        n = gc.collect()
+        dt = time.perf_counter() - t0
+        logger.info("GC collect result: n=%d  dt=%.6f", n, dt)
+
+        logger.error(
+            "AdaptiveGC: forced gc.collect(); collected=%d objects in %.3fs",
+            n, dt
+        )
 
     def get_stats(self) -> Dict[str, Any]:
         """
@@ -352,7 +356,7 @@ class AdaptiveGC:
     def reset_stats(self) -> None:
         """Reset adjustment counter."""
         self._adjustment_count = 0
-        log.info("AdaptiveGC statistics reset")
+        logger.info("AdaptiveGC statistics reset")
 
     def __enter__(self):
         """Context manager entry."""
