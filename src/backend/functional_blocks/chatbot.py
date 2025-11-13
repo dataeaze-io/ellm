@@ -622,6 +622,9 @@ class DZCompliEazeChatBot(DzChatBot):
                 })
 
             return jsonify(results_for_completion), 200
+        except Exception as e:
+            logger.error(f"Error in get_docs: {e}")
+            return jsonify({"error": "Unable to retrieve documents at this time. Please try again later."}), 500
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
