@@ -63,18 +63,27 @@ class Action(DZCommand):
         Returns:
             Cleaned checklist with empty action_item entries removed
         """
-        
-        # Create a deep copy to avoid modifying the original data
-        cleaned_checklist = copy.deepcopy(checklist_data)
-        
+
+        # Create cleaned checklist more efficiently without deep copy
+        cleaned_checklist = []
+
         # Iterate through each chapter in the checklist
-        for chapter in cleaned_checklist:
+        for chapter in checklist_data:
             if 'checklist' in chapter and isinstance(chapter['checklist'], list):
                 # Filter out items where action_item is empty list
-                chapter['checklist'] = [
-                    item for item in chapter['checklist'] 
+                filtered_checklist = [
+                    item for item in chapter['checklist']
                     if not (isinstance(item.get('action_item'), list) and len(item.get('action_item', [])) == 0)
                 ]
+                # Only add chapter if it has valid checklist items
+                if filtered_checklist:
+                    cleaned_chapter = chapter.copy()
+                    cleaned_chapter['checklist'] = filtered_checklist
+                    cleaned_checklist.append(cleaned_chapter)
+            else:
+                # Keep chapters without checklist as-is
+                cleaned_checklist.append(chapter.copy())
+
         return cleaned_checklist
 
     @access_required()
@@ -182,6 +191,8 @@ class Action(DZCommand):
 
             # Check if checklist is empty after cleaning
             if not cleaned_checklist or all(not chapter.get('checklist', []) for chapter in cleaned_checklist):
+                # Clean up before returning
+                del metadatas, checklist, cleaned_checklist
                 return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -191,10 +202,35 @@ class Action(DZCommand):
                     },
                 )
 
-            return self.response_jsonify((cleaned_checklist, title, pdf_path, checklist_creation_date, document_id))
+            # Prepare response and clean up large objects
+            response = self.response_jsonify((cleaned_checklist, title, pdf_path, checklist_creation_date, document_id))
+
+            # Clean up large objects after response is prepared
+            del metadatas, checklist, cleaned_checklist
+
+            return response
         
         except Exception as e:
             logger.error(f"Exception in action command: {e}", exc_info=True)
+
+            # Properly clean up large variables in exception path
+            # Check and clean up only if variables exist
+            try:
+                if 'metadatas' in dir():
+                    del metadatas  # noqa: F821
+            except:
+                pass
+            try:
+                if 'checklist' in dir():
+                    del checklist  # noqa: F821
+            except:
+                pass
+            try:
+                if 'cleaned_checklist' in dir():
+                    del cleaned_checklist  # noqa: F821
+            except:
+                pass
+
             try:
                 session = kwargs["session"]
                 cfg = kwargs["cfg"]
@@ -302,7 +338,7 @@ class Action(DZCommand):
         try:
             if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
                 upload_type = 'excel'
-                return jsonify({
+                result = jsonify({
                     "content_type": "DzAuditorUiComponent",
                     "content":{
                         "asstresponse": html_content,
@@ -314,7 +350,11 @@ class Action(DZCommand):
 
                         },
                     })
-            return jsonify({
+                # Clean up before returning
+                del html_content, resp, check_file_query
+                return result
+
+            result = jsonify({
                 "content_type": "DzAuditorUiComponent",
                 "content":{
                     "asstresponse": "Rendered in frontend now",
@@ -325,8 +365,28 @@ class Action(DZCommand):
 
                     },
                 })
+            # Clean up before returning
+            del html_content, resp, check_file_query
+            return result
+
         except Exception as e:
             logger.error(f"An error occurred while preparing the response JSON: {e}", exc_info=True)
+            # Clean up on exception - only delete if they exist
+            try:
+                if 'html_content' in dir():
+                    del html_content  # noqa: F821
+            except:
+                pass
+            try:
+                if 'resp' in dir():
+                    del resp  # noqa: F821
+            except:
+                pass
+            try:
+                if 'check_file_query' in dir():
+                    del check_file_query  # noqa: F821
+            except:
+                pass
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

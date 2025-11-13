@@ -89,12 +89,19 @@ class Circularqa(DZCommand):
             docs = (self.vectordb.similarity_search_with_score
                         (query=question, k=neighbors))
 
+            # free the zip iterator
+            del text_embedding_pairs
+            
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
 
             ret_response, chunk_ids = self.adjust_chunk_ids(chunk_ids)
+            
+            del docs
 
             texts = adv_texts.get_page_context(ret_response)
+            
+            del ret_response
             unique_ids = set()
 
 # Loop through each chunk_id, split, and add the first two parts to the set
@@ -107,6 +114,8 @@ class Circularqa(DZCommand):
             unique_id_list = list(unique_ids)
             context_list = [i.page_content for i in texts]
             context = "\n".join(context_list)
+            
+            del context_list
            # determine latest_date from retrieved texts metadata (defensive)
             try:
                 latest_date = max(
@@ -161,6 +170,15 @@ class Circularqa(DZCommand):
                     },
                 },
             )
+        finally:
+            # ---- Memory cleanup for large objects ----
+            for v in [
+                "docs", "ret_response", "chunk_ids", "texts",
+                "context_list", "context", "unique_ids", "unique_id_list",
+                "result", "citation", "text_embedding_pairs"
+            ]:
+                if v in locals():
+                    del locals()[v]
         
     def adjust_chunk_ids(self: "Circularqa", chunk_ids: list) -> list:
         """
@@ -342,6 +360,14 @@ class Circularqa(DZCommand):
                 combined_page_nums.extend(page_nums_without_hyphens)
                 combined_doc_names.extend(doc_names_without_hyphens)
                 combined_doc_ids.extend(chunk_ids_without_hyphens)
+                
+            for v in [
+                "doc_meta_without_hyphens", "show_path_without_hyphens",
+                "date_without_hyphens", "doc_names_without_hyphens"
+            ]:
+                if v in locals(): 
+                    del locals()[v]
+
 
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
@@ -378,11 +404,30 @@ class Circularqa(DZCommand):
                 combined_doc_names.extend(doc_names_with_one_hyphen)
                 combined_doc_ids.extend(doc_ids_with_one_hyphen)
             context = ""
+            for v in [
+                "doc_ids_with_one_hyphen", "chunk_meta_with_one_hyphen",
+                "doc_meta_with_one_hyphen", "page_nums_with_one_hyphen",
+                "doc_names_with_one_hyphen", "date_with_one_hyphen",
+                "show_path_with_one_hyphen"
+            ]:
+                if v in locals(): 
+                    del locals()[v]
+
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
             logger.error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
+        finally:
+            for v in [
+            "page_ids_with_hyphens", "doc_ids_with_hyphens",
+            "page_meta_with_hyphens", "doc_meta_with_hyphens",
+            "page_nums_with_hyphens", "doc_names_with_hyphens",
+            "date_with_hyphens", "show_path_with_hyphens"
+            ]:
+                if v in locals(): 
+                    del locals()[v]
+
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,
                                     page_number: int, text_instances: str):

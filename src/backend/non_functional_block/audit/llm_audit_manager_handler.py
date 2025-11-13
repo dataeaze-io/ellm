@@ -211,7 +211,11 @@ class DZLLMAuditManagerHandler:
         action_details = kwargs.get("action_details", "")
         creation_ts = kwargs.get("creation_ts", "")
         update_ts = kwargs.get("update_ts", "")
-        
+
+        # Ensure action_error is always a string (convert Exception objects)
+        if action_error and not isinstance(action_error, str):
+            action_error = str(action_error)
+
         params = {
             "user_id": user_id,
             "action": action,

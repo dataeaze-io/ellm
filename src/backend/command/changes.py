@@ -265,6 +265,11 @@ class Changes(DZCommand):
                     return check_graph_db_ingestion_status(kwargs)
             except Exception as fallback_error:
                 print(f"[changes] Error in fallback handling: {fallback_error}", flush=True)
+                
+            finally:
+                for var in ["result", "record", "result_json","current_document"]:
+                    if var in locals():
+                        del locals()[var]
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
