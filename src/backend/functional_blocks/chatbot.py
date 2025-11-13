@@ -580,15 +580,48 @@ class DZCompliEazeChatBot(DzChatBot):
             return jsonify({"status": False,"reason": "session_cleared"}), 200
         
     def get_docs(self):
-        query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
-        results = self.text_db.execute_query(query=query)
-        results_for_completion = []
-        for i in results:
-            meta = i['meta']
-            meta_filtered = {k: v for k, v in meta.items() if k in ['id', 'subject', 'date', 'norm_number', 'circular_number', 'table_circular_number']}
-            meta_filtered["regulator"] = i["regulator"]
-            results_for_completion.append(meta_filtered)
-        return jsonify(results_for_completion), 200
+        try:
+            # Build regulator list
+            if self.session.get("topics") and len(self.session["topics"]) > 0:
+                regulator_list = [
+                    i.replace(" ", "_").lower() 
+                    for i in sorted(self.session["topics"])
+                ]
+            else:
+                regulator_list = [self.cfg["PUBLIC_REGULATORS"][0].lower()]
+
+            # Query directly extracting fields from meta
+            query = """
+            select 
+                meta->>'circular_number' as circular_number,
+                meta->>'norm_number' as norm_number,
+                meta->>'subject' as subject,
+                meta->>'table_circular_number' as table_circular_number,
+                regulator
+            from docmeta
+            where meta ->> 'doc_type' = 'document' 
+            and regulator = ANY(:regulators)
+            """
+
+            params = {"regulators": regulator_list}
+
+            # Execute query
+            results = self.text_db.execute_query(query=query, params=params)
+
+            results_for_completion = []
+
+            for row in results:
+                r = row._mapping if hasattr(row, "_mapping") else row
+
+                results_for_completion.append({
+                    "circular_number": r["circular_number"],
+                    "norm_number": r["norm_number"],
+                    "subject": r["subject"],
+                    "table_circular_number": r["table_circular_number"],
+                    "regulator": r["regulator"]
+                })
+
+            return jsonify(results_for_completion), 200
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
