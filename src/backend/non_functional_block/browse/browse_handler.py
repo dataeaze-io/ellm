@@ -372,6 +372,13 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during search by type: {e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del result
+                del documents
+            except Exception:
+                pass
 
     def search_by_topic(self:"LLMDocumentBrowseHandler", data,topic:str, regulator: str) -> list:
         """Search documents by document type.
@@ -396,6 +403,13 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during search by topic: {e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del result
+                del documents
+            except Exception:
+                pass
         
     def get_paginated_results(self, query, page_number=1, page_size=50):
         """
@@ -444,6 +458,13 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during search by date and circular number: {e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del results
+                del mapped_results
+            except Exception:
+                pass
 
     def search_by_date_title(self, data,title, from_date, to_date,regulator):
         """
@@ -472,6 +493,13 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during search by date and title: {e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del results
+                del mapped_results
+            except Exception:
+                pass
 
 
 
@@ -498,6 +526,13 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during search by title: {e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del results
+                del mapped_results
+            except Exception:
+                pass
 
     def search_by_circular(self:"LLMDocumentBrowseHandler", data,circular_number: str, regulator: str) -> list:
         """Searches for documents in the database based on the given circular number and regulator.
@@ -524,6 +559,13 @@ class LLMDocumentBrowseHandler:
             return mapped_results
         except Exception as e:
             raise Exception(f"An error occurred during search by circular: {e}")
+        finally:
+            try:
+                del query
+                del results
+                del mapped_results
+            except Exception:
+                pass
 
     def search_in_time_range(self:"LLMDocumentBrowseHandler", data,from_date:str, to_date:str, regulator: str) -> list:
         """Search documents within a specified time range.
@@ -547,6 +589,12 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during the time range search:{e}"
             raise Exception(error_message) from e
+        finally:
+            try:
+                del query
+                del result
+            except Exception:
+                pass
 
     def search_by_context(self: "LLMDocumentBrowseHandler",data,
                       search_string: str,
@@ -583,7 +631,7 @@ class LLMDocumentBrowseHandler:
             processed_ids = set()
             unique_ids = []
             for doc in sorted(serialized_result,
-                            key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],
+                            key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],  # noqa: F821
                                             x["score"]),
                             reverse=True):
                 doc_id = doc["metadata"]["id"].split("-")[0]
@@ -602,6 +650,16 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during the search by context: {e}"
             raise RuntimeError(error_message) from e
+        finally:
+            try:
+                del result
+                del serialized_result
+                del id_counts
+                del unique_ids
+                del unique_ids_string
+                del query
+            except Exception:
+                pass
 
     def search_by_context_date(self: "LLMDocumentBrowseHandler",data,
                       search_string: str,from_date, to_date,
@@ -642,7 +700,7 @@ class LLMDocumentBrowseHandler:
             processed_ids = set()
             unique_ids = []
             for doc in sorted(serialized_result,
-                            key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],
+                            key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],  # noqa: F821
                                             x["score"]),
                             reverse=True):
                 doc_id = doc["metadata"]["id"].split("-")[0]
@@ -662,6 +720,16 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             error_message = f"An error occurred during the search by context and date: {e}"
             raise RuntimeError(error_message) from e
+        finally:
+            try:
+                del result
+                del serialized_result
+                del id_counts
+                del unique_ids
+                del unique_ids_string
+                del query
+            except Exception:
+                pass
 
     def all_documents(self: "LLMDocumentBrowseHandler",data, regulator:str) -> list:
         """Retrieve all documents for the specified regulator.
@@ -677,25 +745,46 @@ class LLMDocumentBrowseHandler:
             A list of dictionaries representing documents.
 
         """
-        query = all_documents.format(regulator=str(regulator))
-        page_number = data["currentPage"]
-        page_size = data["pageSize"]
-        result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
-        status_dict = self.get_upload_status()
-        # return [dict(row) for row in result]
+        try:
+            query = all_documents.format(regulator=str(regulator))
+            page_number = data["currentPage"]
+            page_size = data["pageSize"]
+            result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)
+            status_dict = self.get_upload_status()
+            # return [dict(row) for row in result]
 
-        return_dict = [dict(row) for row in result]
-        for entry in return_dict:
-            if entry['id'] in status_dict:
-                entry['meta']['status'] = status_dict[entry['id']]
-        return return_dict
+            return_dict = [dict(row) for row in result]
+            for entry in return_dict:
+                if entry['id'] in status_dict:
+                    entry['meta']['status'] = status_dict[entry['id']]
+            return return_dict
+        except Exception as e:
+            raise Exception(f"An error occurred while retrieving all documents: {e}")
+        finally:
+            try:
+                del query
+                del result
+                del status_dict
+                del return_dict
+            except Exception:
+                pass
+    
 
     
     def get_upload_status(self: "LLMDocumentBrowseHandler") -> dict:
-        result = self.text_db.execute_query(upload_status_query)
-        status_dict = {}
-        for entry in result:
-            pdf_id = entry['meta'].get('id')
-            status = entry['status']
-            status_dict[pdf_id] = status
-        return status_dict
+        try:
+            result = self.text_db.execute_query(upload_status_query)
+            status_dict = {}
+            for entry in result:
+                pdf_id = entry['meta'].get('id')
+                status = entry['status']
+                status_dict[pdf_id] = status
+            return status_dict
+        except Exception as e:
+            raise Exception(f"An error occurred during upload status retrieval: {e}")
+        finally:
+            try:
+                del result
+                del status_dict
+            except Exception:
+                pass

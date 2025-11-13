@@ -69,6 +69,7 @@ class DZDocumentBrowse:
                     provided_params += 1
                 else:
                     logger.warning("Date+Circular filter returned no documents")
+                del docs
 
             if 'startDate' in data.keys() and 'endDate' in data.keys() and 'title' in data.keys():
                 logger.info("Using combined filter: date range + title")
@@ -81,7 +82,8 @@ class DZDocumentBrowse:
                     search_results.append(docs)
                     provided_params += 1
                 else:
-                    logger.warning("Date+Title filter returned no documents")
+                    logger.warning("Date+Title filter returned no documents") 
+                del docs
 
             if 'startDate' in data.keys() and 'endDate' in data.keys() and 'context' in data.keys():
                 logger.info("Using combined filter: date range + context")
@@ -95,6 +97,7 @@ class DZDocumentBrowse:
                     provided_params += 1
                 else:
                     logger.warning("Date+Context filter returned no documents")
+                del docs
 
             # Individual filters - don't return early, collect all results
             doc_type = data.get("doc_type")
@@ -107,6 +110,7 @@ class DZDocumentBrowse:
                     search_results.append(doc_type_documents)
                 else:
                     logger.warning(f"Doc_type filter '{doc_type}' returned no documents")
+                del doc_type_documents
 
             topic = data.get("topic")
             if topic:
@@ -118,6 +122,7 @@ class DZDocumentBrowse:
                     search_results.append(topic_documents)
                 else:
                     logger.warning(f"Topic filter '{topic}' returned no documents")
+                del topic_documents
 
             title = data.get("title")
             if title:
@@ -129,6 +134,7 @@ class DZDocumentBrowse:
                     search_results.append(title_documents)
                 else:
                     logger.warning(f"Title filter '{title}' returned no documents")
+                del title_documents
 
             circular_number = data.get("circular_number")
             if circular_number:
@@ -140,6 +146,7 @@ class DZDocumentBrowse:
                     search_results.append(circular_documents)
                 else:
                     logger.warning(f"Circular_number filter '{circular_number}' returned no documents")
+                del circular_documents
 
             from_date = data.get("startDate")
             to_date = data.get("endDate")
@@ -152,6 +159,7 @@ class DZDocumentBrowse:
                     search_results.append(time_range_documents)
                 else:
                     logger.warning("Date range filter returned no documents")
+                del time_range_documents
 
             search_string = data.get("context")
             if search_string:
@@ -163,6 +171,7 @@ class DZDocumentBrowse:
                     search_results.append(context_documents)
                 else:
                     logger.warning("Context filter returned no documents")
+                del context_documents
 
             if not search_results:
                 return ["No documents found matching the search criteria."]
@@ -177,6 +186,7 @@ class DZDocumentBrowse:
                 for entry in intersection:
                     if entry['id'] in status_dict:
                         entry['meta']['status'] = status_dict[entry['id']]
+                del status_dict
                 return intersection
             else:
                 # Single filter applied - return as-is
@@ -186,8 +196,17 @@ class DZDocumentBrowse:
                 return search_results[0]
         except Exception as e:
             logger.error("Error during document search",e)
-
             return ["No documents found matching the search criteria."]
+        
+        finally:
+            # Safety cleanup
+            try:
+                del search_results
+                del provided_params
+                del data
+                del regulator_list
+            except Exception:
+                pass
 
 
     def get_intersection(self:"DZDocumentBrowse", documents_list:list) -> list:
@@ -203,24 +222,29 @@ class DZDocumentBrowse:
         #
 
         """
-        if not documents_list:
-            return []
+        try:
+            if not documents_list:
+                return []
 
-        document_dict = {doc["id"]: doc for sublist in documents_list for doc in sublist}
+            document_dict = {doc["id"]: doc for sublist in documents_list for doc in sublist}
 
-        intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc["id"] for doc in sublist) for sublist in documents_list)]
-        # Add total_count to each document if results found
-        if len(intersection_documents) > 0:
-            count = len(intersection_documents)
-            for doc in intersection_documents:
-                doc["total_count"] = count
-            logger.info(f"Intersection found {count} documents matching all filters")
-        else:
-            logger.info("Intersection found no documents matching all filters")
+            intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc["id"] for doc in sublist) for sublist in documents_list)]
+            # Add total_count to each document if results found
+            if len(intersection_documents) > 0:
+                count = len(intersection_documents)
+                for doc in intersection_documents:
+                    doc["total_count"] = count
+                logger.info(f"Intersection found {count} documents matching all filters")
+            else:
+                logger.info("Intersection found no documents matching all filters")
 
-        # Return empty list instead of error message
-        # Error handling is done in search_document()
-        return intersection_documents
+            # Return empty list instead of error message
+            # Error handling is done in search_document()
+            return intersection_documents
+        finally:
+            del documents_list
+            del document_dict
+    
 
     def browse_document(self:"DZDocumentBrowse") -> tuple:
         """This endpoint searches documents based on provided parameters.
@@ -275,6 +299,13 @@ class DZDocumentBrowse:
             return jsonify(documents)
         except Exception:
             return ["An error occurred during document search API"]
+        finally:
+            try:
+                del data
+                del topics
+                del regulator_list
+            except Exception:
+                pass
 
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""
