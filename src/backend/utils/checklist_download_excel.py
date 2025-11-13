@@ -5,6 +5,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 import pandas as pd
 from io import BytesIO
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+logger = logger.bind(phase="application")
 
 class ChecklistExcelGenerator:
     def __init__(self,app):
@@ -380,7 +382,7 @@ class ChecklistExcelGenerator:
 
             return jsonify({'sheet_names': sheet_names}), 200
         except Exception as e:
-            self.logger.exception(f"Error in get_excel_sheetname: {e}")
+            logger.error(f"Error in get_excel_sheetname: {e}")
             return jsonify({'error': 'Unable to read sheet names. Ensure the Excel file is valid.'}), 500
     
     def get_excel_sheet_columns(self):
@@ -456,6 +458,6 @@ class ChecklistExcelGenerator:
 
             return jsonify({'columns': columns}), 200
         except Exception as e:
-            self.logger.exception(f"Error in get_excel_sheet_columns: {e}")
+            logger.error(f"Error in get_excel_sheet_columns: {e}")
             return jsonify({'Failed to extract columns. Please verify the header row and file format.'}), 500
 
