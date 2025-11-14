@@ -23,7 +23,7 @@ import axios from "axios";
 
 function LandingPage() {
   const [activeCard, setActiveCard] = useState(1);
-  const isMobile = useMediaQuery({ maxWidth: 767 });
+  const isMobile = useMediaQuery({ maxWidth: 768 });
   const [formData, setFormData] = useState({
     name: "",
     contactNumber: "",
@@ -470,10 +470,10 @@ function LandingPage() {
                 <div className="flip-card-inner">
                   <div className="flip-card-front">
                     <img src={ecosystem} alt="Image 1" />
-                    <h3>Integrates with your AWS Ecosystem</h3>
+                    <h3>Integrates with your Azure Ecosystem</h3>
                   </div>
                   <div className="flip-card-back">
-                    <p>Easy and effortless Integration to your AWS workflow.
+                    <p>Easy and effortless Integration to your Azure workflow.
                     </p>
                   </div>
                 </div>
@@ -521,52 +521,6 @@ function LandingPage() {
               </div>
             </div>
 
-            {/* <div
-          style={{
-            textAlign: "center",
-            fontSize: "40px",
-            fontWeight: "bold",
-            fontFamily: "Zoho Puvi",
-            marginTop: "4%",
-          }}
-        >
-          <span>complieaze is built by data experts</span>
-          <br />
-          <span>at dataeaze systems</span>
-          <br />
-        </div> */}
-            {/* <div class="col-12 contentWrapper">
-          <div className="card-container col-9">
-            {cardData.map((card) => (
-              <div
-                key={card.id}
-                className={`feature-card ${
-                  card.id === activeCard ? "active" : ""
-                }`}
-                onClick={() => handleCardClick(card.id)}
-              >
-                <div className="card-content col-3">
-                  <h2>{card.title}</h2>
-                  {card.id === activeCard && <p>{card.content}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="card-image col-3">
-            {cardData.map((card) => (
-              <div
-                key={card.id}
-                className={`feature-card-image ${
-                  card.id === activeCard ? "active" : ""
-                }`}
-              >
-                {card.id === activeCard && (
-                  <img src={card.image} alt={card.title} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div> */}
           </section>
           <div
             style={{
@@ -625,8 +579,12 @@ function LandingPage() {
   </div>
 
   <div className="pricing-cards">
-    {/* BASIC PLAN */}
-    <a href="/basic-plan" className="pricing-card basic">
+    <a
+        href="https://appsource.microsoft.com/en-us/product/saas/dataeazesystemspvtltd1720620091242.complieaze-lite?tab=Overview"
+        className="pricing-card basic"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
     <img
                 src="mircrosoft_appsource.webp"
                 alt="Basic Plan"
@@ -641,7 +599,6 @@ function LandingPage() {
       </div>
     </a>
 
-    {/* PREMIUM PLAN */}
     <a
       href="https://azuremarketplace.microsoft.com/en-us/marketplace/apps/dataeazesystemspvtltd1720620091242.complieaze_saas?tab=Overview"
       target="_blank"
@@ -656,7 +613,7 @@ function LandingPage() {
       <h2>Premium</h2>
       <h4 className="price-model">Complieaze-Lite</h4>
       <hr className="header-line" />
-      <div className="content">
+      <div className="content-card">
         <p className="price-text"><strong>Pricing:</strong></p>
         <ul>
           <li>$10 per month for I</li>
@@ -667,7 +624,6 @@ function LandingPage() {
       </div>
     </a>
 
-    {/* ENTERPRISE PLAN */}
     <a
       href="https://azuremarketplace.microsoft.com/en-us/marketplace/apps/dataeazesystemspvtltd1720620091242.complieaze-id?tab=Overview"
       target="_blank"
@@ -682,7 +638,7 @@ function LandingPage() {
       <h2>Enterprise</h2>
       <h4 className="price-model">Complieaze</h4>
       <hr className="header-line" />
-      <div className="content">
+      <div className="content-card">
         <p className="price-text"><strong>Pricing:</strong> $1000/month + Azure infrastructure costs</p>
         <div className="hrLine-below"></div>
       </div>

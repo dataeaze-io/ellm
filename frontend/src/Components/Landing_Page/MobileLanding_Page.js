@@ -314,7 +314,7 @@ const MobileLandingPage = () => {
         <h2>Premium</h2>
         <h4 className="price-model">Complieaze-Lite</h4>
         <hr className="header-line" />
-        <div className="content">
+        <div className="content-card">
           <p className="price-text"><strong>Pricing:</strong></p>
           <ul>
             <li>$10 per month for I</li>

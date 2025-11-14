@@ -99,8 +99,8 @@ body {
   }
   
   .overloadImage {
-    width: 100%;
-    height: 215px;
+    /* width: 100%;
+    height: 215px; */
   }
   
   .overload-heading {
@@ -125,8 +125,8 @@ body {
   }
   
   .largeUnstructured {
-    width: 100%;
-    height: 215px;
+    /* width: 100%;
+    height: 215px; */
   }
   
   .overload-bankereaze-heading {
@@ -177,15 +177,12 @@ body {
     border-radius: 0px 0px 120px 0px;
     color: white;
     font-size: 32px;
-    height: 941px;
     position: relative;
     z-index: 0;
     position: relative;
     font-family: Zoho Puvi;
-    margin-top: -184%;
-    padding: 0px;
-    width: 422px;
-    left: -20px;
+    margin-top: 5%;
+    padding: 50px;
   }
   .nextTextMob {
     position: relative;
