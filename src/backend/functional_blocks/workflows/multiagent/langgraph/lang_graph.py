@@ -1,4 +1,5 @@
 from datetime import date
+from typing import TypedDict, Optional
 
 from src.backend.core.generator import Generator
 from src.backend.functional_blocks.workflows.multiagent.langgraph.parsers import (
@@ -16,8 +17,22 @@ from src.backend.functional_blocks.workflows.multiagent.langgraph.prompts import
     llama3_query_router_prompt,
     llama3_question_type_prompt,
 )
-from langchain.prompts import PromptTemplate
-from langgraph.graph import END, Graph
+from langchain_core.prompts import PromptTemplate
+from langgraph.graph import END, StateGraph
+
+
+# Define the state schema for the graph
+class GraphState(TypedDict):
+    user_query: str
+    tool_selected: Optional[str]
+    circular_number: Optional[str]
+    answer: Optional[str]
+    actions: Optional[str]
+    references: Optional[str]
+    changes: Optional[str]
+    circulars_list: Optional[str]
+    date_range_category: Optional[str]
+    date_range: Optional[str]
 
 
 class DzGraph:
@@ -61,25 +76,25 @@ class DzGraph:
                     raise Exception("one of the langgraph nodes failed")
 
 
-    def route_user_query(self, state):
-        """Take user query and route it to the appropritate tool"""
+    def route_user_query(self, state: GraphState) -> str:
+        """Take user query and route it to the appropriate tool"""
         user_query = state["user_query"]
         out = self.get_chain_out(chain=self.user_query_router, inps={"user_query": user_query})
         tool_selected = out.tool_selected
         state["tool_selected"] = tool_selected
-        print(f"Tool selected: {tool_selected}, flush = True")
+        print(f"Tool selected: {tool_selected}", flush=True)
         return tool_selected
 
 
-    def entry_point(self, state):
+    def entry_point(self, state: GraphState) -> GraphState:
         return state
 
 
-    def route_date(self, state):
+    def route_date(self, state: GraphState) -> GraphState:
         return state
 
 
-    def extract_circular_number(self, state):
+    def extract_circular_number(self, state: GraphState) -> GraphState:
         """Take the user query and extract circular number"""
         user_query = state["user_query"]
         out = self.get_chain_out(
@@ -91,7 +106,7 @@ class DzGraph:
         return state
 
 
-    def extract_answer(self, state):
+    def extract_answer(self, state: GraphState) -> GraphState:
         """Take the circular number and extract actions"""
         user_query = state["user_query"]
         out = f"get_answer({user_query})"
@@ -99,7 +114,7 @@ class DzGraph:
         return state
 
 
-    def extract_changes(self, state):
+    def extract_changes(self, state: GraphState) -> GraphState:
         """Take the circular number and extract actions"""
         circular_number = state["circular_number"]
         out = f"get_changes({circular_number})"
@@ -107,7 +122,7 @@ class DzGraph:
         return state
 
 
-    def extract_references(self, state):
+    def extract_references(self, state: GraphState) -> GraphState:
         """Take the circular number and extract actions"""
         circular_number = state["circular_number"]
         out = f"get_references({circular_number})"
@@ -115,7 +130,7 @@ class DzGraph:
         return state
 
 
-    def extract_actions(self, state):
+    def extract_actions(self, state: GraphState) -> GraphState:
         """Take the circular number and extract actions"""
         circular_number = state["circular_number"]
         out = f"get_actions({circular_number})"
@@ -123,7 +138,7 @@ class DzGraph:
         return state
 
 
-    def date_router(self, state):
+    def date_router(self, state: GraphState) -> str:
         user_query = state["user_query"]
         out = self.get_chain_out(chain=self.user_date_router, inps={"user_query": user_query})
         date_range_category = out.date_range_category
@@ -132,7 +147,7 @@ class DzGraph:
         return date_range_category
 
 
-    def extract_implicit_date(self, state):
+    def extract_implicit_date(self, state: GraphState) -> GraphState:
         user_query = state["user_query"]
         current_date = date.today().strftime("%d-%m-%Y")
         out = self.get_chain_out(
@@ -145,7 +160,7 @@ class DzGraph:
         return state
 
 
-    def extract_explicit_date(self, state):
+    def extract_explicit_date(self, state: GraphState) -> GraphState:
         user_query = state["user_query"]
         out = self.get_chain_out(chain=self.explicit_date_extractor, inps={"user_query": user_query})
         date_range = out.date_range
@@ -154,7 +169,7 @@ class DzGraph:
         return state
 
 
-    def extract_circulars(self, state):
+    def extract_circulars(self, state: GraphState) -> GraphState:
         """Take the circular number and extract actions"""
         date_range = state["date_range"]
         out = f"extract_circulars({date_range})"
@@ -162,8 +177,9 @@ class DzGraph:
         return state
 
     def get_graph(self):
-
-        workflow = Graph()
+        # Pass the GraphState schema to StateGraph
+        workflow = StateGraph(GraphState)
+        
         workflow.add_node("route_query", self.entry_point)
         workflow.add_node("extract_circular_number", self.extract_circular_number)
         workflow.add_node("extract_answer", self.extract_answer)
